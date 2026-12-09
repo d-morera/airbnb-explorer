@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "components.html" import favorite_button, tile, pagination with context %}
+{% block title %}Mis alojamientos{% endblock %}
+{% block content %}
+<section class="page-top"><p class="eyebrow">Colección personal</p><h1>Mis alojamientos</h1><p>{{ result.total }} guardados · Muestra de 2019 · Precios en unidad histórica sin verificar</p></section>
+{% if not result['items'] %}<div class="empty"><h2>{{ 'Todavía no tienes favoritos' if not result.total else 'No hay favoritos en esta página' }}</h2><p>Guarda alojamientos desde el explorador o desde su ficha.</p><a class="button primary" href="{{ url_for('ui.explore') }}">Explorar alojamientos</a></div>
+{% else %}<div class="saved-list">
+{% for favorite in result['items'] %}
+<section class="saved-row">
+  {% if favorite.listing %}{{ tile(favorite.listing, false) }}{% else %}
+    <article class="empty"><h2>Alojamiento no disponible</h2><p>Puedes conservar las notas o retirar este favorito.</p></article>
+  {% endif %}
+  <div class="saved-notes"><h2>Tu anotación</h2>
+    <form method="post" action="{{ url_for('ui.favorite_action', listing_id=favorite.listing_id, action='editar') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="return_to" value="{{ request.full_path }}">
+      <label for="notes-{{ loop.index }}" class="visually-hidden">Anotación del alojamiento {{ loop.index }}</label>
+      <textarea id="notes-{{ loop.index }}" name="notes" rows="4" maxlength="1000" placeholder="Escribe una nota para recordar este alojamiento">{{ favorite.notes }}</textarea>
+      <button class="button primary">Guardar anotación</button>
+    </form>
+    {{ favorite_button(favorite.listing_id, 'eliminar', 'Retirar de favoritos') }}
+  </div>
+</section>
+{% endfor %}</div>{% endif %}
+{{ pagination(result.page, pages, 'Páginas de favoritos') }}
+{% endblock %}

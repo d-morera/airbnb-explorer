@@ -55,9 +55,9 @@ Una comprobación previa no equivale a una clave foránea. Si un actor externo p
 
 ## Servicios de negocio
 
-Las rutas de MAI-03 pueden pasar `current_app.extensions["mongo"].database` a estos servicios. La capa HTTP convierte los parámetros a los tipos de entrada, traduce los errores del driver a mensajes sanitizados y serializa los BSON según los contratos anteriores.
+Las rutas en `app.web` pasan `current_app.extensions["mongo"].database` a estos servicios. El blueprint sirve explorador, detalle, mercado y favoritos. La capa HTTP convierte los parámetros a los tipos de entrada, traduce los errores del driver a mensajes sanitizados y serializa los BSON según los contratos anteriores.
 
-| Futura página | Firma del servicio | Resultado |
+| Página | Firma del servicio | Resultado |
 |---|---|---|
 | Explorador | `search_listings(database, filters=ListingFilters(), *, sort="id", page=1, page_size=20)` | Página con `items`, `total`, `page`, `page_size`. Orden permitido `id`, `price_asc`, `price_desc`, `rating` o `reviews`. |
 | Explorador | `filter_options(database, *, country=None)` | Cadenas en `countries`, `markets`, `property_types`, `room_types` y `amenities`. País acota los mercados. |

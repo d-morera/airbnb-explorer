@@ -118,6 +118,19 @@ Ejecuta `.venv/bin/python -m scripts.explain_queries` con las credenciales priva
 
 La proyección completa de la tarjeta implica `FETCH` incluso en una consulta de precios que antes podía quedar cubierta con ID e importe (EXP-05). En EXP-03 ya era necesario por capacidad y el volumen examinado se conservó. En proximidad se sigue usando `2dsphere` y se examinan más candidatos que los 214 documentos de EXP-06 al aplicar el desempate estable por distancia e ID. El plan multicampo usa el orden de ID y verifica los filtros sobre los documentos. Las cifras y el tamaño de la muestra justifican reutilizar los índices existentes.
 
+## Trazabilidad de la interfaz
+
+| Acción en la interfaz | Función Python | MongoDB y resultado mostrado |
+|---|---|---|
+| Explorador → Buscar alojamientos y Siguiente | `search_listings` | Q-01 combina predicados, proyecta las tarjetas y devuelve total y página. El enlace conserva todos los valores de servicios y el orden. |
+| Explorador o Análisis de mercado → Cambiar país | `filter_options` | Q-02 usa `distinct` para rellenar mercados a través de `GET /opciones/mercados`. |
+| Explorador → Buscar cerca, o ficha → Explorar cerca | `nearby_listings` | Q-03 usa `$geoNear`. Las tarjetas muestran metros al punto elegido, hasta 24 resultados. |
+| Explorador → Abrir ficha y avanzar reseñas | `get_listing` | Q-04 accede por ID y pagina las reseñas embebidas con `$slice`. La interfaz muestra por separado los recuentos declarado y almacenado. |
+| Análisis de mercado → Aplicar filtros | `analyze_market` | Q-05 usa `$facet`. Los agregados se muestran como indicadores, gráficos y tablas. |
+| Explorador o ficha → Guardar; Mis alojamientos → Ver, editar o retirar | `save_favorite`, `list_favorites`, `update_favorite`, `delete_favorite` | Q-06 verifica la referencia, usa el índice único para altas y hace `$lookup` antes de mostrar la tarjeta. Los formularios de escritura requieren POST y token de sesión. |
+
+Para la defensa, los escenarios 1 a 6 se pueden mostrar en estas pantallas. Usa los parámetros de las filas de demostración. En el escenario 3, abre una ficha que indique reseñas almacenadas. En el escenario 6, guarda un alojamiento, anota, recarga y elimina el registro de demostración. El escenario 7 usa `scripts.explain_queries` para emplear la misma proyección que la aplicación y mostrar documentos y claves examinados.
+
 ## Demostración sobre Atlas
 
 Configura el entorno según el [README](../README.md). En los ejemplos, `db` es `mongo.database` dentro de `with Mongo(MongoSettings.from_env()) as mongo`. Importa `ListingFilters` y los servicios desde sus módulos. Los resultados corresponden a la muestra histórica de 2019.

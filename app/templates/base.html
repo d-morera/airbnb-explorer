@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>{% block title %}Explorador{% endblock %} · Airbnb Explorer</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='site.css') }}">
+  {% block libraries %}{% endblock %}
+  <script defer src="{{ url_for('static', filename='site.js') }}"></script>
+</head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<header class="site-header">
+  <div class="frame header-inner">
+    <a class="brand" href="{{ url_for('ui.explore') }}"><span class="brand-icon" aria-hidden="true">⌖</span> Airbnb <span>Explorer</span></a>
+    <nav aria-label="Principal">
+      {% for endpoint, label in [('ui.explore','Explorador'),('ui.dashboard','Análisis de mercado'),('ui.favorites','Mis alojamientos')] %}
+      <a href="{{ url_for(endpoint) }}" {% if request.endpoint == endpoint or (endpoint == 'ui.explore' and request.endpoint == 'ui.detail') %}aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
+  </div>
+</header>
+<main id="contenido" class="frame">
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+  <p class="notice notice-{{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</p>
+  {% endfor %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="frame site-footer"><strong>Airbnb Explorer</strong><span>Proyecto universitario independiente · Datos históricos de 2019</span></footer>
+</body>
+</html>

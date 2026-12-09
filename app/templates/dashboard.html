@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "components.html" import country_market with context %}
+{% block title %}Análisis de mercado{% endblock %}
+{% block libraries %}<script defer src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>{% endblock %}
+{% block content %}
+<section class="page-top"><p class="eyebrow">Muestra histórica · 2019</p><h1>Análisis de mercado</h1>
+<p>Compara la composición de los mercados de la muestra por capacidad, valoración y servicios.</p></section>
+<form class="filter-panel horizontal-form" method="get" data-markets-url="{{ url_for('ui.markets_options') }}">
+  {{ country_market(options) }}<button class="button primary">Aplicar filtros</button><a href="{{ url_for('ui.dashboard') }}">Restablecer</a>
+</form>
+{% set summary = report.summary %}
+{% if not summary.count %}<div class="empty"><h2>Sin datos para esta selección</h2><p>Elige otro país o mercado para ver los indicadores.</p></div>
+{% else %}
+<section class="metrics" aria-label="Indicadores del mercado">
+  {% for title, value in [('Alojamientos',summary.count),('Capacidad media',('%.2f'|format(summary.average_capacity) ~ ' personas') if summary.average_capacity is not none else 'Sin dato'),('Puntuación media',('%.2f'|format(summary.average_rating) ~ '/100') if summary.average_rating is not none else 'Sin valoración'),('Alojamientos valorados',summary.rated_count)] %}
+  <div class="metric"><span>{{ title }}</span><strong>{{ value }}</strong></div>
+  {% endfor %}
+</section>
+{% if report.price_scope %}
+<section class="price-summary"><h2>Precios históricos de {{ report.price_scope.market }}</h2>
+<p>Unidad sin verificar. La comparación se limita al mercado seleccionado.</p>
+<dl class="specs">{% for key, label in [('average_price','Media'),('min_price','Mínimo'),('max_price','Máximo')] %}
+<div><dt>{{ label }}</dt><dd>{{ price_text(summary.get(key)) }}</dd></div>{% endfor %}</dl></section>
+{% else %}<p class="data-note">Selecciona un país y un mercado para consultar precios históricos en unidad sin verificar.</p>{% endif %}
+<div class="chart-grid">
+  {% for chart in charts %}
+  <article class="chart-card" data-chart="{{ chart|tojson|forceescape }}">
+    <h2>{{ chart.title }}</h2>
+    <p class="meta">{{ chart.unit }}</p>
+    {% if chart.labels %}<div class="chart"><canvas role="img" aria-label="{{ chart.title }}. Los valores figuran en la tabla."></canvas></div>
+    <details class="chart-table"><summary>Ver datos</summary><table class="table"><thead><tr><th>Grupo</th><th>{{ chart.unit }}</th></tr></thead><tbody>
+      {% for label in chart.labels %}{% set n = chart['values'][loop.index0] %}<tr><th scope="row">{{ label }}</th><td>{{ ('%.2f'|format(n)) if n is float else n if n is not none else 'Sin dato' }}</td></tr>{% endfor %}
+    </tbody></table></details>{% else %}<p>Sin observaciones.</p>{% endif %}
+  </article>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

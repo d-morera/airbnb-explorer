@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "components.html" import favorite_button, photo, pagination with context %}
+{% set name = listing.get('name') or 'Alojamiento sin nombre' %}
+{% set address = listing.get('address') or {} %}
+{% set host = listing.get('host') or {} %}
+{% set scores = listing.get('review_scores') or {} %}
+{% block title %}{{ name }}{% endblock %}
+{% block libraries %}{% if coordinates %}{% include "map_libraries.html" %}{% endif %}{% endblock %}
+{% block content %}
+<div class="page-top"><a class="back" href="{{ url_for('ui.explore') }}">← Explorador</a><p class="eyebrow">{{ address.get('market') or 'Sin mercado' }} · {{ address.get('country') or country_name(address.get('country_code')) or 'Sin país' }}</p>
+  <h1>{{ name }}</h1><p class="meta">{{ listing.get('property_type') or 'Tipo sin dato' }} · {{ listing.get('room_type') or 'Habitación sin dato' }}</p>
+</div>
+<div class="gallery">
+  {% if listing.photo_urls %}{% for url in listing.photo_urls %}{{ photo(url, name, 'gallery-photo') }}{% endfor %}
+  {% else %}{{ photo(none, name, 'gallery-photo') }}{% endif %}
+</div>
+<div class="detail-grid">
+  <article class="detail-body">
+    <section><h2>Sobre el alojamiento</h2><p class="prose">{{ listing.get('description') or listing.get('summary') or 'La muestra no contiene una descripción.' }}</p>
+      <dl class="specs">
+      {% for key, label in [('accommodates','Personas'),('bedrooms','Dormitorios'),('beds','Camas'),('bathrooms','Baños')] %}
+        <div><dt>{{ label }}</dt><dd>{% if listing.get(key) is not none %}{{ listing.get(key) }}{% else %}Sin dato{% endif %}</dd></div>
+      {% endfor %}
+      </dl>
+    </section>
+    <section><h2>Servicios</h2>{% if listing.get('amenities') %}<ul class="pills">{% for item in listing.amenities if item %}<li>{{ item }}</li>{% endfor %}</ul>{% else %}<p>Sin servicios registrados.</p>{% endif %}</section>
+    <section><h2>Anfitrión</h2>
+      {% if host.get('host_name') %}<p><strong>{{ host.host_name }}</strong>{% if host.get('host_is_superhost') %} · Superanfitrión en la muestra{% endif %}</p>{% endif %}
+      {% if host.get('host_response_rate') is not none %}<p>Tasa de respuesta histórica: {{ host.host_response_rate }} %</p>{% endif %}
+      {% if host.get('host_about') %}<p class="prose">{{ host.host_about }}</p>{% elif not host.get('host_name') %}<p>Sin información del anfitrión.</p>{% endif %}
+    </section>
+    <section><h2>Ubicación</h2><p>{{ address.get('street') or address.get('suburb') or address.get('market') or 'Sin dirección en la muestra' }}</p>
+      {% if coordinates and coordinates|length == 2 %}
+        <div class="detail-map" data-map="detail" data-lat="{{ coordinates[1] }}" data-lng="{{ coordinates[0] }}" aria-label="Mapa del alojamiento"><span>Ubicación registrada en la muestra.</span></div>
+        <p class="meta">Lat. {{ '%.5f'|format(coordinates[1]) }} · Long. {{ '%.5f'|format(coordinates[0]) }}</p>
+        <a class="button secondary" href="{{ url_for('ui.explore', longitude=coordinates[0], latitude=coordinates[1], radius=3, mode='nearby') }}">Explorar cerca de este alojamiento →</a>
+      {% else %}<p>Sin coordenadas registradas.</p>{% endif %}
+    </section>
+    <section id="resenas"><h2>Reseñas y puntuaciones</h2>
+      {% if scores.get('review_scores_rating') is none %}<p>Sin valoración general.</p>{% endif %}
+      <p>{{ listing.get('number_of_reviews', 'Sin dato') }} reseñas declaradas · {{ listing.stored_review_count }} almacenadas</p>
+      <dl class="specs">{% for key, label in [('review_scores_rating','General /100'),('review_scores_cleanliness','Limpieza /10'),('review_scores_accuracy','Exactitud /10'),('review_scores_checkin','Llegada /10'),('review_scores_communication','Comunicación /10'),('review_scores_location','Ubicación /10'),('review_scores_value','Calidad-precio /10')] %}{% if scores.get(key) is not none %}<div><dt>{{ label }}</dt><dd>{{ scores[key] }}</dd></div>{% endif %}{% endfor %}</dl>
+      {% if listing.reviews %}{% for review in listing.reviews %}<article class="review">
+        {% if review.get('date') %}<time datetime="{{ review.date.isoformat() }}">{{ review.date.strftime('%d/%m/%Y') }}</time>{% endif %}
+        <p class="prose">{{ review.get('comments') or 'Sin comentario.' }}</p>
+      </article>{% endfor %}{% else %}<p>No hay reseñas almacenadas en esta página.</p>{% endif %}
+      {{ pagination(page, pages, 'Páginas de reseñas') }}
+    </section>
+  </article>
+  <aside class="summary-panel"><p class="eyebrow">Muestra de 2019</p><h2>{{ price_text(listing.get('price')) }}</h2>
+    <p>Precio histórico · unidad sin verificar</p>
+    {% if listing.is_favorite %}<p class="score">♥ En mis alojamientos</p>{{ favorite_button(listing._id, 'eliminar', 'Retirar de favoritos') }}
+    {% else %}{{ favorite_button(listing._id, 'guardar', '♡ Guardar alojamiento', 'primary') }}{% endif %}
+  </aside>
+</div>
+{% endblock %}

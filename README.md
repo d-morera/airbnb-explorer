@@ -1,6 +1,6 @@
 # Airbnb Explorer
 
-Proyecto académico de Modelado Avanzado de la Información (UAX). Analizará anuncios históricos de alojamiento con MongoDB Atlas y una aplicación web local en Python. Incluye el motor de búsqueda, proximidad, detalle, análisis de mercado y favoritos. Flask ofrece el arranque local y la comprobación de salud. La interfaz corresponde a MAI-03.
+Proyecto académico de Modelado Avanzado de la Información (UAX). Analizará anuncios históricos de alojamiento con MongoDB Atlas y una aplicación web local en Python. Incluye el motor de búsqueda, proximidad, detalle, análisis de mercado y favoritos. La interfaz local permite explorar la muestra, abrir fichas, comparar mercados y gestionar favoritos.
 
 ## Instalación y configuración
 
@@ -15,13 +15,21 @@ export AIRBNB_MONGO_HOST='tu-cluster.ejemplo.mongodb.net'
 
 Sustituye el host de ejemplo por el host SRV real de Atlas. En macOS, el usuario predeterminado `airbnb-explorer` usa la entrada `Airbnb Explorer MongoDB Atlas` del Llavero mediante la API nativa. Si macOS pide permiso de lectura, puedes conceder acceso para esa ejecución. En otros equipos, entrega `AIRBNB_MONGO_PASSWORD` al proceso mediante un gestor de secretos o una entrada privada del terminal. Consulta [.env.example](.env.example) y el [contrato de configuración](docs/ARCHITECTURE.md). Los archivos `.env` no se cargan automáticamente.
 
-## Arranque y verificación
+## Arranque y uso
 
 ```sh
 .venv/bin/python -m scripts.init_db
-.venv/bin/python -m flask --app app:create_app run --host 127.0.0.1
-curl --fail http://127.0.0.1:5000/health
+.venv/bin/python -m flask --app app:create_app run --host 127.0.0.1 --port 5093
+curl --fail http://127.0.0.1:5093/health
 ```
+
+Abre [Airbnb Explorer en localhost](http://127.0.0.1:5093/).
+
+- **Explorador.** Combina filtros, ordena y navega por páginas. Para buscar cerca, marca un punto o indica longitud, latitud y radio. También puedes iniciar la búsqueda desde una ficha.
+- **Análisis de mercado.** Compara los indicadores y abre la tabla de cualquier gráfico. Selecciona país y mercado para habilitar las estadísticas monetarias históricas.
+- **Mis alojamientos.** Guarda desde una tarjeta o ficha. Edita anotaciones y confirma la eliminación desde la colección.
+
+Bootstrap 5.3.8, Chart.js 4.5.1 y Leaflet 1.9.4 se sirven localmente, con sus licencias en `app/static/vendor`. Los mapas usan teselas de OpenStreetMap si hay conexión. Las fotos proceden de la muestra y el navegador muestra una alternativa local cuando fallan. La imagen editorial generada de portada es ilustrativa.
 
 La carga administrativa de `sample_airbnb` se hace desde [Atlas](docs/DATABASE.md). El comando de inicialización valida el dataset y prepara solo `favorites`. El punto de salud devuelve un estado genérico. El servidor de desarrollo se utiliza en localhost.
 
@@ -34,4 +42,4 @@ AIRBNB_TEST_ATLAS=1 .venv/bin/python -m pytest -m atlas
 
 Las pruebas Atlas realizan escrituras acotadas con limpieza en `favorites`. Exigen la IP autorizada, el host y la base del proyecto, el usuario dedicado y su rol efectivo. Antes de escribir, verifican la sesión y dejan de ejecutarse si detectan permisos distintos. Las pruebas unitarias y la CI se ejecutan sin Atlas. Los experimentos de consulta son de solo lectura. En una base sin favoritos, el experimento de índice único devuelve cero coincidencias. Las evidencias de la iteración se tomaron con un favorito de prueba y se limpiaron al terminar.
 
-Los anuncios, precios, reseñas y valores de disponibilidad son históricos. Los contratos Python del motor están disponibles para integrarlos en las rutas de MAI-03. Consulta los [requisitos](docs/REQUIREMENTS.md), la [arquitectura](docs/ARCHITECTURE.md), el [modelo](docs/DATABASE.md), las [consultas y resultados de Atlas](docs/QUERIES.md) y el [roadmap](docs/ROADMAP.md).
+Los anuncios, precios, reseñas y valores de disponibilidad son históricos. Las rutas Flask invocan el motor de consultas de MAI-02. Consulta los [requisitos](docs/REQUIREMENTS.md), la [arquitectura](docs/ARCHITECTURE.md), el [modelo](docs/DATABASE.md), las [consultas y resultados de Atlas](docs/QUERIES.md) y el [roadmap](docs/ROADMAP.md).
