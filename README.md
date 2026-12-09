@@ -13,7 +13,7 @@ python3.12 -m venv .venv
 export AIRBNB_MONGO_HOST='tu-cluster.ejemplo.mongodb.net'
 ```
 
-Sustituye el host de ejemplo por el host SRV real de Atlas. En macOS, el usuario predeterminado `airbnb-explorer` usa la entrada `Airbnb Explorer MongoDB Atlas` del Llavero. En otros equipos, entrega `AIRBNB_MONGO_PASSWORD` al proceso mediante un gestor de secretos o una entrada privada del terminal. Consulta [.env.example](.env.example) y el [contrato de configuración](docs/ARCHITECTURE.md). Los archivos `.env` no se cargan automáticamente.
+Sustituye el host de ejemplo por el host SRV real de Atlas. En macOS, el usuario predeterminado `airbnb-explorer` usa la entrada `Airbnb Explorer MongoDB Atlas` del Llavero mediante la API nativa. Si macOS pide permiso de lectura, puedes conceder acceso para esa ejecución. En otros equipos, entrega `AIRBNB_MONGO_PASSWORD` al proceso mediante un gestor de secretos o una entrada privada del terminal. Consulta [.env.example](.env.example) y el [contrato de configuración](docs/ARCHITECTURE.md). Los archivos `.env` no se cargan automáticamente.
 
 ## Arranque y verificación
 

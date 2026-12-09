@@ -2,10 +2,11 @@
 
 import os
 import re
-import subprocess
 import sys
 from dataclasses import dataclass, field
 from typing import Mapping
+
+from app.keychain import read_generic_password
 
 
 class ConfigurationError(RuntimeError):
@@ -53,16 +54,12 @@ class MongoSettings:
         if sys.platform != "darwin" or self.username != "airbnb-explorer":
             raise ConfigurationError("Configura la contraseña mediante AIRBNB_MONGO_PASSWORD.")
         try:
-            result = subprocess.run(
-                ["/usr/bin/security", "find-generic-password",
-                 "-a", self.username, "-s", "Airbnb Explorer MongoDB Atlas", "-w"],
-                capture_output=True,
-                timeout=15,
-                check=False,
-            )
-            password = result.stdout.removesuffix(b"\n").decode("utf-8")
-        except (OSError, subprocess.SubprocessError, UnicodeError):
+            data = read_generic_password("Airbnb Explorer MongoDB Atlas", self.username)
+        except OSError:
             raise ConfigurationError("No se pudo leer la credencial privada del Llavero.") from None
-        if result.returncode or not password:
+        if not data:
             raise ConfigurationError("La credencial privada del proyecto no está disponible.")
-        return password
+        try:
+            return data.decode("utf-8", errors="strict")
+        except UnicodeDecodeError:
+            raise ConfigurationError("La credencial del Llavero debe ser texto UTF-8 válido.") from None

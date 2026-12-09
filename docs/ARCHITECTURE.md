@@ -30,13 +30,13 @@ flowchart LR
 | `AIRBNB_MONGO_DATABASE` | Predeterminada `sample_airbnb`. |
 | `AIRBNB_MONGO_TIMEOUT_MS` | Predeterminado 8000, intervalo 1000–60000 ms. Cubre selección, conexión y operaciones del driver. |
 
-Una contraseña proporcionada explícitamente prevalece. Un valor vacío se rechaza. Si la variable está ausente, el usuario dedicado en macOS puede resolver la contraseña con el Llavero. Los demás entornos requieren la variable de contraseña. El servicio es `Airbnb Explorer MongoDB Atlas`. El host MongoDB se alcanza vía SRV con TLS validado y autenticación en `admin`. El endpoint devuelve `200 {"status":"ok"}` o `503 {"status":"unavailable"}`. El puerto de desarrollo se liga a localhost.
+Una contraseña proporcionada explícitamente prevalece. Un valor vacío se rechaza. Si la variable está ausente, el usuario dedicado en macOS puede resolver la contraseña con el Llavero. La lectura nativa usa `SecItemCopyMatching` y recupera datos binarios. La conversión a texto usa UTF-8 estricto y conserva todos los caracteres. macOS puede pedir permiso de lectura para el proceso Python. Los demás entornos requieren la variable de contraseña. El servicio es `Airbnb Explorer MongoDB Atlas`. El host MongoDB se alcanza vía SRV con TLS validado y autenticación en `admin`. El endpoint devuelve `200 {"status":"ok"}` o `503 {"status":"unavailable"}`. El puerto de desarrollo se liga a localhost.
 
 ## Acceso a datos
 
 La aplicación obtiene su instancia de `app.extensions["mongo"]`. Se accede a las colecciones mediante `mongo.database` y las constantes `LISTINGS` y `FAVORITES`. El pool dura lo que la aplicación, incluso entre peticiones. El cierre se ejecuta al liberar la aplicación o terminar el proceso. Los scripts cierran el cliente mediante contexto. Los errores se sanitizan en los límites HTTP y CLI.
 
-Las pruebas unitarias inyectan una conexión local doble y comprueban los límites del contrato. Las pruebas de integración requieren opt-in y verifican el host, la base, la identidad SCRAM, el rol y sus acciones efectivas antes de escribir. La inicialización se ejecuta de forma explícita antes de las pruebas de escritura y de usar recursos de favoritos.
+Las pruebas unitarias inyectan una conexión local doble y comprueban los límites del contrato. Las pruebas de integración requieren opt-in y verifican el host, la base, la identidad SCRAM, el rol y sus acciones efectivas antes de escribir. Los errores inesperados del driver muestran solo la operación y la categoría. La limpieza se ejecuta en el teardown, de modo que pytest puede informar tanto el fallo del test como el de limpieza. La inicialización se ejecuta de forma explícita antes de las pruebas de escritura y de usar recursos de favoritos.
 
 ## Contratos para los próximos lotes
 

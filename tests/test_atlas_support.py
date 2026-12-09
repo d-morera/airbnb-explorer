@@ -1,14 +1,19 @@
+import os
+import subprocess
+import sys
 from copy import deepcopy
-from unittest.mock import Mock, call
+from pathlib import Path
+from unittest.mock import MagicMock, Mock, call
 
 import pytest
-from pymongo.errors import ConnectionFailure, DuplicateKeyError
+from pymongo.errors import AutoReconnect, ConnectionFailure, DuplicateKeyError, NetworkTimeout, OperationFailure
 
 from app.config import MongoSettings
 from tests.atlas_support import (
     ATLAS_DATABASE, ATLAS_HOST, ATLAS_ROLE, ATLAS_USER, EXPECTED_PRIVILEGES,
-    MAX_CANDIDATES, TestFavorites, UnsafeAtlasTest, verify_connection, verify_settings,
+    MAX_CANDIDATES, AtlasTestError, TestFavorites, UnsafeAtlasTest, verify_connection, verify_settings,
 )
+from tests.test_atlas import candidate_ids
 
 
 def settings(host=ATLAS_HOST, database=ATLAS_DATABASE, username=ATLAS_USER):
@@ -113,3 +118,68 @@ def test_does_not_retry_other_errors(error):
     with pytest.raises(type(error)):
         TestFavorites(collection).claim(["first", "second"])
     assert collection.insert_one.call_count == 1
+
+
+@pytest.mark.parametrize("kind", [AutoReconnect, NetworkTimeout, OperationFailure])
+def test_unexpected_read_errors_are_sanitized(kind):
+    database = MagicMock()
+    database["favorites"].distinct.side_effect = kind("PRIVATE_SYNTHETIC_READ")
+    with pytest.raises(AtlasTestError, match=f"Leer candidatos.*{kind.__name__}") as caught:
+        candidate_ids(database)
+    assert "PRIVATE_SYNTHETIC_READ" not in str(caught.value)
+    assert caught.value.__cause__ is None
+    assert caught.value.__context__ is None
+    database["favorites"].distinct.assert_called_once()
+
+
+@pytest.mark.parametrize(("method", "message"), [
+    ("delete_many", "Eliminar favoritos"),
+    ("count_documents", "Comprobar la limpieza"),
+])
+def test_cleanup_network_error_is_reported_without_private_details(method, message):
+    collection = Mock()
+    getattr(collection, method).side_effect = AutoReconnect("PRIVATE_SYNTHETIC_CLEANUP")
+    owner = TestFavorites(collection)
+    owner.attempted_ids.append("synthetic-owned-id")
+    with pytest.raises(AtlasTestError, match=f"{message}.*AutoReconnect") as caught:
+        owner.cleanup()
+    assert "PRIVATE_SYNTHETIC_CLEANUP" not in str(caught.value)
+    assert caught.value.__context__ is None
+    collection.delete_many.assert_called_once()
+
+
+def test_pytest_reports_both_main_and_cleanup_failures_safely(tmp_path):
+    failing_test = tmp_path / "test_atlas_reporting.py"
+    failing_test.write_text("""
+from unittest.mock import MagicMock
+import pytest
+from pymongo.errors import AutoReconnect
+from tests.test_atlas import candidate_ids, make_run, run
+
+@pytest.fixture
+def mongo():
+    connection = MagicMock()
+    connection.database["favorites"].distinct.side_effect = AutoReconnect("PRIVATE_READ_MARKER")
+    connection.database["favorites"].delete_many.side_effect = AutoReconnect("PRIVATE_CLEANUP_MARKER")
+    return connection
+
+def test_read_and_teardown(mongo, run):
+    run.attempted_ids.append("synthetic-owned-id")
+    candidate_ids(mongo.database)
+""", encoding="utf-8")
+    project = Path(__file__).resolve().parents[1]
+    run = subprocess.run(
+        [sys.executable, "-m", "pytest", "-q", "--tb=short", "-c",
+         str(project / "pytest.ini"), str(failing_test)],
+        cwd=project,
+        env={**os.environ, "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1", "PYTEST_ADDOPTS": ""},
+        capture_output=True, text=True, timeout=15, check=False,
+    )
+    output = run.stdout + run.stderr
+    assert run.returncode == 1
+    assert "1 failed" in output
+    assert "1 error" in output
+    assert "Leer candidatos para favoritos: AutoReconnect." in output
+    assert "Eliminar favoritos de prueba propios: AutoReconnect." in output
+    assert "PRIVATE_READ_MARKER" not in output
+    assert "PRIVATE_CLEANUP_MARKER" not in output
