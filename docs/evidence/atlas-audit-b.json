@@ -1,0 +1,1309 @@
+{
+  "observed_at_utc": {
+    "$date": "2026-12-09T14:11:51.758Z"
+  },
+  "database": "sample_airbnb",
+  "collection": "listingsAndReviews",
+  "scope": "full_collection",
+  "total_documents": 5555,
+  "collections": [
+    "favorites",
+    "listingsAndReviews"
+  ],
+  "indexes": {
+    "_id_": {
+      "v": 2,
+      "key": [
+        [
+          "_id",
+          1
+        ]
+      ]
+    },
+    "name_1": {
+      "v": 2,
+      "key": [
+        [
+          "name",
+          1
+        ]
+      ],
+      "background": true
+    },
+    "address.location_2dsphere": {
+      "v": 2,
+      "key": [
+        [
+          "address.location",
+          "2dsphere"
+        ]
+      ],
+      "background": true,
+      "2dsphereIndexVersion": 3
+    },
+    "property_type_1_room_type_1_beds_1": {
+      "v": 2,
+      "key": [
+        [
+          "property_type",
+          1
+        ],
+        [
+          "room_type",
+          1
+        ],
+        [
+          "beds",
+          1
+        ]
+      ],
+      "background": true
+    },
+    "country_market_price_listing_id": {
+      "v": 2,
+      "key": [
+        [
+          "address.country_code",
+          1
+        ],
+        [
+          "address.market",
+          1
+        ],
+        [
+          "price",
+          1
+        ],
+        [
+          "_id",
+          1
+        ]
+      ]
+    }
+  },
+  "storage_bytes": {
+    "database": {
+      "dataSize": 94362191,
+      "indexSize": 954368,
+      "storageSize": 109297664,
+      "collections": 2
+    },
+    "collection": {
+      "size": 94362191,
+      "storageSize": 109260800,
+      "totalIndexSize": 880640,
+      "count": 5555,
+      "avgObjSize": 16986
+    }
+  },
+  "root_inventory": [
+    {
+      "_id": {
+        "field": "_id",
+        "bson_type": "string"
+      },
+      "count": 5555
+    },
+    {
+      "_id": {
+        "field": "access",
+        "bson_type": "string"
+      },
+      "count": 5555
+    },
+    {
+      "_id": {
+        "field": "accommodates",
+        "bson_type": "int"
+      },
+      "count": 5555
+    },
+    {
+      "_id": {
+        "field": "address",
+        "bson_type": "object"
+      },
+      "count": 5555
+    },
+    {
+      "_id": {
+        "field": "amenities",
+        "bson_type": "array"
+      },
+      "count": 5555
+    },
+    {
+      "_id": {
+        "field": "availability",
+        "bson_type": "object"
+      },
+      "count": 5555
+    },
+    {
+      "_id": {
+        "field": "bathrooms",
+        "bson_type": "decimal"
+      },
+      "count": 5545
+    },
+    {
+      "_id": {
+        "field": "bed_type",
+        "bson_type": "string"
+      },
+      "count": 5555
+    },
+    {
+      "_id": {
+        "field": "bedrooms",
+        "bson_type": "int"
+      },
+      "count": 5550
+    },
+    {
+      "_id": {
+        "field": "beds",
+        "bson_type": "int"
+      },
+      "count": 5542
+    },
+    {
+      "_id": {
+        "field": "calendar_last_scraped",
+        "bson_type": "date"
+      },
+      "count": 5555
+    },
+    {
+      "_id": {
+        "field": "cancellation_policy",
+        "bson_type": "string"
+      },
+      "count": 5555
+    },
+    {
+      "_id": {
+        "field": "cleaning_fee",
+        "bson_type": "decimal"
+      },
+      "count": 4024
+    },
+    {
+      "_id": {
+        "field": "description",
+        "bson_type": "string"
+      },
+      "count": 5555
+    },
+    {
+      "_id": {
+        "field": "extra_people",
+        "bson_type": "decimal"
+      },
+      "count": 5555
+    },
+    {
+      "_id": {
+        "field": "first_review",
+        "bson_type": "date"
+      },
+      "count": 4167
+    },
+    {
+      "_id": {
+        "field": "guests_included",
+        "bson_type": "decimal"
+      },
+      "count": 5555
+    },
+    {
+      "_id": {
+        "field": "host",
+        "bson_type": "object"
+      },
+      "count": 5555
+    },
+    {
+      "_id": {
+        "field": "house_rules",
+        "bson_type": "string"
+      },
+      "count": 5555
+    },
+    {
+      "_id": {
+        "field": "images",
+        "bson_type": "object"
+      },
+      "count": 5555
+    },
+    {
+      "_id": {
+        "field": "interaction",
+        "bson_type": "string"
+      },
+      "count": 5555
+    },
+    {
+      "_id": {
+        "field": "last_review",
+        "bson_type": "date"
+      },
+      "count": 4167
+    },
+    {
+      "_id": {
+        "field": "last_scraped",
+        "bson_type": "date"
+      },
+      "count": 5555
+    },
+    {
+      "_id": {
+        "field": "listing_url",
+        "bson_type": "string"
+      },
+      "count": 5555
+    },
+    {
+      "_id": {
+        "field": "maximum_nights",
+        "bson_type": "string"
+      },
+      "count": 5555
+    },
+    {
+      "_id": {
+        "field": "minimum_nights",
+        "bson_type": "string"
+      },
+      "count": 5555
+    },
+    {
+      "_id": {
+        "field": "monthly_price",
+        "bson_type": "decimal"
+      },
+      "count": 656
+    },
+    {
+      "_id": {
+        "field": "name",
+        "bson_type": "string"
+      },
+      "count": 5555
+    },
+    {
+      "_id": {
+        "field": "neighborhood_overview",
+        "bson_type": "string"
+      },
+      "count": 5555
+    },
+    {
+      "_id": {
+        "field": "notes",
+        "bson_type": "string"
+      },
+      "count": 5555
+    },
+    {
+      "_id": {
+        "field": "number_of_reviews",
+        "bson_type": "int"
+      },
+      "count": 5555
+    },
+    {
+      "_id": {
+        "field": "price",
+        "bson_type": "decimal"
+      },
+      "count": 5555
+    },
+    {
+      "_id": {
+        "field": "property_type",
+        "bson_type": "string"
+      },
+      "count": 5555
+    },
+    {
+      "_id": {
+        "field": "review_scores",
+        "bson_type": "object"
+      },
+      "count": 5555
+    },
+    {
+      "_id": {
+        "field": "reviews",
+        "bson_type": "array"
+      },
+      "count": 5555
+    },
+    {
+      "_id": {
+        "field": "reviews_per_month",
+        "bson_type": "int"
+      },
+      "count": 94
+    },
+    {
+      "_id": {
+        "field": "room_type",
+        "bson_type": "string"
+      },
+      "count": 5555
+    },
+    {
+      "_id": {
+        "field": "security_deposit",
+        "bson_type": "decimal"
+      },
+      "count": 3471
+    },
+    {
+      "_id": {
+        "field": "space",
+        "bson_type": "string"
+      },
+      "count": 5555
+    },
+    {
+      "_id": {
+        "field": "summary",
+        "bson_type": "string"
+      },
+      "count": 5555
+    },
+    {
+      "_id": {
+        "field": "transit",
+        "bson_type": "string"
+      },
+      "count": 5555
+    },
+    {
+      "_id": {
+        "field": "weekly_price",
+        "bson_type": "decimal"
+      },
+      "count": 714
+    }
+  ],
+  "fields": [
+    {
+      "_id": {
+        "field": "_id",
+        "bson_type": "string"
+      },
+      "count": 5555,
+      "empty_string": 0,
+      "empty_array": 0,
+      "numeric_zero": 0
+    },
+    {
+      "_id": {
+        "field": "accommodates",
+        "bson_type": "int"
+      },
+      "count": 5555,
+      "empty_string": 0,
+      "empty_array": 0,
+      "numeric_zero": 0
+    },
+    {
+      "_id": {
+        "field": "address",
+        "bson_type": "object"
+      },
+      "count": 5555,
+      "empty_string": 0,
+      "empty_array": 0,
+      "numeric_zero": 0
+    },
+    {
+      "_id": {
+        "field": "address.country",
+        "bson_type": "string"
+      },
+      "count": 5555,
+      "empty_string": 0,
+      "empty_array": 0,
+      "numeric_zero": 0
+    },
+    {
+      "_id": {
+        "field": "address.country_code",
+        "bson_type": "string"
+      },
+      "count": 5555,
+      "empty_string": 0,
+      "empty_array": 0,
+      "numeric_zero": 0
+    },
+    {
+      "_id": {
+        "field": "address.location",
+        "bson_type": "object"
+      },
+      "count": 5555,
+      "empty_string": 0,
+      "empty_array": 0,
+      "numeric_zero": 0
+    },
+    {
+      "_id": {
+        "field": "address.location.coordinates",
+        "bson_type": "array"
+      },
+      "count": 5555,
+      "empty_string": 0,
+      "empty_array": 0,
+      "numeric_zero": 0
+    },
+    {
+      "_id": {
+        "field": "address.location.type",
+        "bson_type": "string"
+      },
+      "count": 5555,
+      "empty_string": 0,
+      "empty_array": 0,
+      "numeric_zero": 0
+    },
+    {
+      "_id": {
+        "field": "address.market",
+        "bson_type": "string"
+      },
+      "count": 5555,
+      "empty_string": 6,
+      "empty_array": 0,
+      "numeric_zero": 0
+    },
+    {
+      "_id": {
+        "field": "amenities",
+        "bson_type": "array"
+      },
+      "count": 5555,
+      "empty_string": 0,
+      "empty_array": 0,
+      "numeric_zero": 0
+    },
+    {
+      "_id": {
+        "field": "availability",
+        "bson_type": "object"
+      },
+      "count": 5555,
+      "empty_string": 0,
+      "empty_array": 0,
+      "numeric_zero": 0
+    },
+    {
+      "_id": {
+        "field": "availability.availability_30",
+        "bson_type": "int"
+      },
+      "count": 5555,
+      "empty_string": 0,
+      "empty_array": 0,
+      "numeric_zero": 1800
+    },
+    {
+      "_id": {
+        "field": "availability.availability_365",
+        "bson_type": "int"
+      },
+      "count": 5555,
+      "empty_string": 0,
+      "empty_array": 0,
+      "numeric_zero": 1193
+    },
+    {
+      "_id": {
+        "field": "availability.availability_60",
+        "bson_type": "int"
+      },
+      "count": 5555,
+      "empty_string": 0,
+      "empty_array": 0,
+      "numeric_zero": 1546
+    },
+    {
+      "_id": {
+        "field": "availability.availability_90",
+        "bson_type": "int"
+      },
+      "count": 5555,
+      "empty_string": 0,
+      "empty_array": 0,
+      "numeric_zero": 1438
+    },
+    {
+      "_id": {
+        "field": "bathrooms",
+        "bson_type": "decimal"
+      },
+      "count": 5545,
+      "empty_string": 0,
+      "empty_array": 0,
+      "numeric_zero": 14
+    },
+    {
+      "_id": {
+        "field": "bathrooms",
+        "bson_type": "missing"
+      },
+      "count": 10,
+      "empty_string": 0,
+      "empty_array": 0,
+      "numeric_zero": 0
+    },
+    {
+      "_id": {
+        "field": "bedrooms",
+        "bson_type": "int"
+      },
+      "count": 5550,
+      "empty_string": 0,
+      "empty_array": 0,
+      "numeric_zero": 496
+    },
+    {
+      "_id": {
+        "field": "bedrooms",
+        "bson_type": "missing"
+      },
+      "count": 5,
+      "empty_string": 0,
+      "empty_array": 0,
+      "numeric_zero": 0
+    },
+    {
+      "_id": {
+        "field": "beds",
+        "bson_type": "int"
+      },
+      "count": 5542,
+      "empty_string": 0,
+      "empty_array": 0,
+      "numeric_zero": 29
+    },
+    {
+      "_id": {
+        "field": "beds",
+        "bson_type": "missing"
+      },
+      "count": 13,
+      "empty_string": 0,
+      "empty_array": 0,
+      "numeric_zero": 0
+    },
+    {
+      "_id": {
+        "field": "calendar_last_scraped",
+        "bson_type": "date"
+      },
+      "count": 5555,
+      "empty_string": 0,
+      "empty_array": 0,
+      "numeric_zero": 0
+    },
+    {
+      "_id": {
+        "field": "currency",
+        "bson_type": "missing"
+      },
+      "count": 5555,
+      "empty_string": 0,
+      "empty_array": 0,
+      "numeric_zero": 0
+    },
+    {
+      "_id": {
+        "field": "description",
+        "bson_type": "string"
+      },
+      "count": 5555,
+      "empty_string": 95,
+      "empty_array": 0,
+      "numeric_zero": 0
+    },
+    {
+      "_id": {
+        "field": "first_review",
+        "bson_type": "date"
+      },
+      "count": 4167,
+      "empty_string": 0,
+      "empty_array": 0,
+      "numeric_zero": 0
+    },
+    {
+      "_id": {
+        "field": "first_review",
+        "bson_type": "missing"
+      },
+      "count": 1388,
+      "empty_string": 0,
+      "empty_array": 0,
+      "numeric_zero": 0
+    },
+    {
+      "_id": {
+        "field": "host",
+        "bson_type": "object"
+      },
+      "count": 5555,
+      "empty_string": 0,
+      "empty_array": 0,
+      "numeric_zero": 0
+    },
+    {
+      "_id": {
+        "field": "host.host_is_superhost",
+        "bson_type": "bool"
+      },
+      "count": 5555,
+      "empty_string": 0,
+      "empty_array": 0,
+      "numeric_zero": 0
+    },
+    {
+      "_id": {
+        "field": "images",
+        "bson_type": "object"
+      },
+      "count": 5555,
+      "empty_string": 0,
+      "empty_array": 0,
+      "numeric_zero": 0
+    },
+    {
+      "_id": {
+        "field": "images.medium_url",
+        "bson_type": "string"
+      },
+      "count": 5555,
+      "empty_string": 5555,
+      "empty_array": 0,
+      "numeric_zero": 0
+    },
+    {
+      "_id": {
+        "field": "images.picture_url",
+        "bson_type": "string"
+      },
+      "count": 5555,
+      "empty_string": 0,
+      "empty_array": 0,
+      "numeric_zero": 0
+    },
+    {
+      "_id": {
+        "field": "images.thumbnail_url",
+        "bson_type": "string"
+      },
+      "count": 5555,
+      "empty_string": 5555,
+      "empty_array": 0,
+      "numeric_zero": 0
+    },
+    {
+      "_id": {
+        "field": "images.xl_picture_url",
+        "bson_type": "string"
+      },
+      "count": 5555,
+      "empty_string": 5555,
+      "empty_array": 0,
+      "numeric_zero": 0
+    },
+    {
+      "_id": {
+        "field": "last_review",
+        "bson_type": "date"
+      },
+      "count": 4167,
+      "empty_string": 0,
+      "empty_array": 0,
+      "numeric_zero": 0
+    },
+    {
+      "_id": {
+        "field": "last_review",
+        "bson_type": "missing"
+      },
+      "count": 1388,
+      "empty_string": 0,
+      "empty_array": 0,
+      "numeric_zero": 0
+    },
+    {
+      "_id": {
+        "field": "last_scraped",
+        "bson_type": "date"
+      },
+      "count": 5555,
+      "empty_string": 0,
+      "empty_array": 0,
+      "numeric_zero": 0
+    },
+    {
+      "_id": {
+        "field": "name",
+        "bson_type": "string"
+      },
+      "count": 5555,
+      "empty_string": 8,
+      "empty_array": 0,
+      "numeric_zero": 0
+    },
+    {
+      "_id": {
+        "field": "number_of_reviews",
+        "bson_type": "int"
+      },
+      "count": 5555,
+      "empty_string": 0,
+      "empty_array": 0,
+      "numeric_zero": 1388
+    },
+    {
+      "_id": {
+        "field": "price",
+        "bson_type": "decimal"
+      },
+      "count": 5555,
+      "empty_string": 0,
+      "empty_array": 0,
+      "numeric_zero": 0
+    },
+    {
+      "_id": {
+        "field": "property_type",
+        "bson_type": "string"
+      },
+      "count": 5555,
+      "empty_string": 0,
+      "empty_array": 0,
+      "numeric_zero": 0
+    },
+    {
+      "_id": {
+        "field": "review_scores",
+        "bson_type": "object"
+      },
+      "count": 5555,
+      "empty_string": 0,
+      "empty_array": 0,
+      "numeric_zero": 0
+    },
+    {
+      "_id": {
+        "field": "review_scores.review_scores_rating",
+        "bson_type": "int"
+      },
+      "count": 4081,
+      "empty_string": 0,
+      "empty_array": 0,
+      "numeric_zero": 0
+    },
+    {
+      "_id": {
+        "field": "review_scores.review_scores_rating",
+        "bson_type": "missing"
+      },
+      "count": 1474,
+      "empty_string": 0,
+      "empty_array": 0,
+      "numeric_zero": 0
+    },
+    {
+      "_id": {
+        "field": "reviews",
+        "bson_type": "array"
+      },
+      "count": 5555,
+      "empty_string": 0,
+      "empty_array": 1632,
+      "numeric_zero": 0
+    },
+    {
+      "_id": {
+        "field": "room_type",
+        "bson_type": "string"
+      },
+      "count": 5555,
+      "empty_string": 0,
+      "empty_array": 0,
+      "numeric_zero": 0
+    },
+    {
+      "_id": {
+        "field": "summary",
+        "bson_type": "string"
+      },
+      "count": 5555,
+      "empty_string": 258,
+      "empty_array": 0,
+      "numeric_zero": 0
+    }
+  ],
+  "document_sizes_bytes": {
+    "summary": [
+      {
+        "minimum": 1879,
+        "maximum": 241578,
+        "mean": 16986.89306930693,
+        "total": 94362191
+      }
+    ],
+    "distribution": [
+      {
+        "_id": 0,
+        "count": 1170
+      },
+      {
+        "_id": 4096,
+        "count": 1792
+      },
+      {
+        "_id": 8192,
+        "count": 1035
+      },
+      {
+        "_id": 16384,
+        "count": 745
+      },
+      {
+        "_id": 32768,
+        "count": 546
+      },
+      {
+        "_id": 65536,
+        "count": 237
+      },
+      {
+        "_id": "131072+",
+        "count": 30
+      }
+    ]
+  },
+  "geo": [
+    {
+      "_id": {
+        "geometry_type": "object",
+        "valid_point": true
+      },
+      "count": 5555,
+      "longitude_min": -159.67869,
+      "longitude_max": 151.33898,
+      "latitude_min": -34.08829,
+      "latitude_max": 45.66563
+    }
+  ],
+  "image_schemes": [
+    {
+      "_id": {
+        "field": "images.picture_url",
+        "scheme": "https"
+      },
+      "count": 5555
+    }
+  ],
+  "date_ranges": {
+    "last_scraped": {
+      "min": {
+        "$date": "2019-02-11T05:00:00Z"
+      },
+      "max": {
+        "$date": "2019-03-11T04:00:00Z"
+      }
+    },
+    "calendar_last_scraped": {
+      "min": {
+        "$date": "2019-02-11T05:00:00Z"
+      },
+      "max": {
+        "$date": "2019-03-11T04:00:00Z"
+      }
+    },
+    "first_review": {
+      "min": {
+        "$date": "2009-10-27T04:00:00Z"
+      },
+      "max": {
+        "$date": "2019-03-10T05:00:00Z"
+      }
+    },
+    "last_review": {
+      "min": {
+        "$date": "2012-01-06T05:00:00Z"
+      },
+      "max": {
+        "$date": "2019-03-11T04:00:00Z"
+      }
+    }
+  },
+  "numeric_ranges": {
+    "price": {
+      "min": {
+        "$numberDecimal": "9.00"
+      },
+      "max": {
+        "$numberDecimal": "48842.00"
+      }
+    },
+    "accommodates": {
+      "min": 1,
+      "max": 16
+    },
+    "bedrooms": {
+      "min": 0,
+      "max": 20
+    },
+    "beds": {
+      "min": 0,
+      "max": 25
+    },
+    "bathrooms": {
+      "min": {
+        "$numberDecimal": "0.0"
+      },
+      "max": {
+        "$numberDecimal": "16.0"
+      }
+    },
+    "number_of_reviews": {
+      "min": 0,
+      "max": 533
+    },
+    "review_scores.review_scores_rating": {
+      "min": 20,
+      "max": 100
+    }
+  },
+  "market_price_ranges_raw_units": [
+    {
+      "_id": {
+        "country": "Australia",
+        "market": ""
+      },
+      "count": 1,
+      "price_coverage": 1,
+      "price_min": {
+        "$numberDecimal": "254.00"
+      },
+      "price_max": {
+        "$numberDecimal": "254.00"
+      }
+    },
+    {
+      "_id": {
+        "country": "Australia",
+        "market": "Sydney"
+      },
+      "count": 609,
+      "price_coverage": 609,
+      "price_min": {
+        "$numberDecimal": "14.00"
+      },
+      "price_max": {
+        "$numberDecimal": "2356.00"
+      }
+    },
+    {
+      "_id": {
+        "country": "Brazil",
+        "market": ""
+      },
+      "count": 1,
+      "price_coverage": 1,
+      "price_min": {
+        "$numberDecimal": "116.00"
+      },
+      "price_max": {
+        "$numberDecimal": "116.00"
+      }
+    },
+    {
+      "_id": {
+        "country": "Brazil",
+        "market": "Other (International)"
+      },
+      "count": 2,
+      "price_coverage": 2,
+      "price_min": {
+        "$numberDecimal": "392.00"
+      },
+      "price_max": {
+        "$numberDecimal": "791.00"
+      }
+    },
+    {
+      "_id": {
+        "country": "Brazil",
+        "market": "Rio De Janeiro"
+      },
+      "count": 603,
+      "price_coverage": 603,
+      "price_min": {
+        "$numberDecimal": "30.00"
+      },
+      "price_max": {
+        "$numberDecimal": "11190.00"
+      }
+    },
+    {
+      "_id": {
+        "country": "Canada",
+        "market": ""
+      },
+      "count": 1,
+      "price_coverage": 1,
+      "price_min": {
+        "$numberDecimal": "25.00"
+      },
+      "price_max": {
+        "$numberDecimal": "25.00"
+      }
+    },
+    {
+      "_id": {
+        "country": "Canada",
+        "market": "Montreal"
+      },
+      "count": 648,
+      "price_coverage": 648,
+      "price_min": {
+        "$numberDecimal": "13.00"
+      },
+      "price_max": {
+        "$numberDecimal": "1746.00"
+      }
+    },
+    {
+      "_id": {
+        "country": "China",
+        "market": "Hong Kong"
+      },
+      "count": 19,
+      "price_coverage": 19,
+      "price_min": {
+        "$numberDecimal": "86.00"
+      },
+      "price_max": {
+        "$numberDecimal": "699.00"
+      }
+    },
+    {
+      "_id": {
+        "country": "Hong Kong",
+        "market": "Hong Kong"
+      },
+      "count": 600,
+      "price_coverage": 600,
+      "price_min": {
+        "$numberDecimal": "79.00"
+      },
+      "price_max": {
+        "$numberDecimal": "11681.00"
+      }
+    },
+    {
+      "_id": {
+        "country": "Portugal",
+        "market": "Other (International)"
+      },
+      "count": 1,
+      "price_coverage": 1,
+      "price_min": {
+        "$numberDecimal": "99.00"
+      },
+      "price_max": {
+        "$numberDecimal": "99.00"
+      }
+    },
+    {
+      "_id": {
+        "country": "Portugal",
+        "market": "Porto"
+      },
+      "count": 554,
+      "price_coverage": 554,
+      "price_min": {
+        "$numberDecimal": "9.00"
+      },
+      "price_max": {
+        "$numberDecimal": "500.00"
+      }
+    },
+    {
+      "_id": {
+        "country": "Spain",
+        "market": ""
+      },
+      "count": 1,
+      "price_coverage": 1,
+      "price_min": {
+        "$numberDecimal": "24.00"
+      },
+      "price_max": {
+        "$numberDecimal": "24.00"
+      }
+    },
+    {
+      "_id": {
+        "country": "Spain",
+        "market": "Barcelona"
+      },
+      "count": 632,
+      "price_coverage": 632,
+      "price_min": {
+        "$numberDecimal": "10.00"
+      },
+      "price_max": {
+        "$numberDecimal": "3000.00"
+      }
+    },
+    {
+      "_id": {
+        "country": "Turkey",
+        "market": "Istanbul"
+      },
+      "count": 660,
+      "price_coverage": 660,
+      "price_min": {
+        "$numberDecimal": "26.00"
+      },
+      "price_max": {
+        "$numberDecimal": "48842.00"
+      }
+    },
+    {
+      "_id": {
+        "country": "Turkey",
+        "market": "Other (International)"
+      },
+      "count": 1,
+      "price_coverage": 1,
+      "price_min": {
+        "$numberDecimal": "501.00"
+      },
+      "price_max": {
+        "$numberDecimal": "501.00"
+      }
+    },
+    {
+      "_id": {
+        "country": "United States",
+        "market": ""
+      },
+      "count": 2,
+      "price_coverage": 2,
+      "price_min": {
+        "$numberDecimal": "125.00"
+      },
+      "price_max": {
+        "$numberDecimal": "149.00"
+      }
+    },
+    {
+      "_id": {
+        "country": "United States",
+        "market": "Kauai"
+      },
+      "count": 67,
+      "price_coverage": 67,
+      "price_min": {
+        "$numberDecimal": "61.00"
+      },
+      "price_max": {
+        "$numberDecimal": "1000.00"
+      }
+    },
+    {
+      "_id": {
+        "country": "United States",
+        "market": "Maui"
+      },
+      "count": 153,
+      "price_coverage": 153,
+      "price_min": {
+        "$numberDecimal": "60.00"
+      },
+      "price_max": {
+        "$numberDecimal": "2060.00"
+      }
+    },
+    {
+      "_id": {
+        "country": "United States",
+        "market": "New York"
+      },
+      "count": 607,
+      "price_coverage": 607,
+      "price_min": {
+        "$numberDecimal": "16.00"
+      },
+      "price_max": {
+        "$numberDecimal": "2450.00"
+      }
+    },
+    {
+      "_id": {
+        "country": "United States",
+        "market": "Oahu"
+      },
+      "count": 253,
+      "price_coverage": 253,
+      "price_min": {
+        "$numberDecimal": "25.00"
+      },
+      "price_max": {
+        "$numberDecimal": "1500.00"
+      }
+    },
+    {
+      "_id": {
+        "country": "United States",
+        "market": "Other (Domestic)"
+      },
+      "count": 1,
+      "price_coverage": 1,
+      "price_min": {
+        "$numberDecimal": "128.00"
+      },
+      "price_max": {
+        "$numberDecimal": "128.00"
+      }
+    },
+    {
+      "_id": {
+        "country": "United States",
+        "market": "The Big Island"
+      },
+      "count": 139,
+      "price_coverage": 139,
+      "price_min": {
+        "$numberDecimal": "25.00"
+      },
+      "price_max": {
+        "$numberDecimal": "3250.00"
+      }
+    }
+  ],
+  "consistency": {
+    "review_array_vs_declared": 244,
+    "first_review_after_last_review": 0,
+    "invalid_listing_id": 0,
+    "documents_with_non_string_amenities": 0,
+    "documents_with_non_object_reviews": 0,
+    "explicit_currency_fields": 0
+  }
+}
