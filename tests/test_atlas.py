@@ -210,10 +210,17 @@ def test_explorer_and_detail(mongo):
 
     source = db[LISTINGS].find_one({"reviews.1": {"$exists": True}}, {"_id": 1})
     detail = get_listing(db, source["_id"], review_page=2, review_page_size=1)
-    assert detail["stored_review_count"] >= 2
-    assert len(detail["reviews"]) == 1 and detail["photo_urls"][0].startswith("https://")
-    assert "number_of_reviews" in detail and "is_favorite" in detail
-    assert get_listing(db, source["_id"], review_page=1000)["reviews"] == []
+    stored_count = detail.get("stored_review_count", 0) if detail else 0
+    page_count = len(detail.get("reviews", [])) if detail else 0
+    has_photo = bool(detail and detail.get("photo_urls") and detail["photo_urls"][0].startswith("https://"))
+    has_metadata = bool(detail and {"number_of_reviews", "is_favorite"} <= detail.keys())
+    distant_page = get_listing(db, source["_id"], review_page=1000)
+    distant_count = len(distant_page.get("reviews", [])) if distant_page else -1
+    assert stored_count >= 2
+    assert page_count == 1
+    assert has_photo
+    assert has_metadata
+    assert distant_count == 0
     assert get_listing(db, "MAI-02-missing-" + uuid4().hex) is None
 
 
@@ -272,7 +279,8 @@ def test_saved_listings_service(mongo, run, make_run, monkeypatch):
     page = saved_listings.list_favorites(db)
     row = next(item for item in page["items"] if item["_id"] == favorite["_id"])
     assert row["listing"]["_id"] == listing_id
-    assert get_listing(db, listing_id)["is_favorite"] is True
+    is_favorite = get_listing(db, listing_id)["is_favorite"]
+    assert is_favorite is True
 
     own_writes = {FAVORITES: OwnedFavoriteWrites(run, favorite["_id"])}
     edited = saved_listings.update_favorite(own_writes, listing_id, " " + run.marker + " edited ")
