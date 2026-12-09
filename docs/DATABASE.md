@@ -71,9 +71,9 @@ Ejemplo de fragmento de anuncio con datos sintéticos:
 }
 ```
 
-`favorites` es monousuario. El contrato exige `_id` ObjectId, `listing_id` string no vacía y sin espacios, `notes` string de hasta 1.000 caracteres y `created_at` y `updated_at` BSON date. El constructor entrega texto recortado, anotación vacía por defecto y fechas iniciales UTC iguales. El driver genera `_id` cuando se omite. Al actualizar, la capa de servicio conservará `created_at` y establecerá `updated_at` en UTC.
+`favorites` es monousuario. El contrato exige `_id` ObjectId, `listing_id` string no vacía y sin espacios, `notes` string de hasta 1.000 caracteres y `created_at` y `updated_at` BSON date. El constructor entrega texto recortado, anotación vacía por defecto y fechas iniciales UTC iguales. El driver genera `_id` cuando se omite. Al actualizar, la capa de servicio conserva `created_at` y actualiza `updated_at` en UTC.
 
-El validador MongoDB estricto rechaza tipos y campos incompatibles. El índice único establece un favorito por alojamiento. MongoDB no mantiene una clave foránea. La primitiva `require_listing` comprueba la referencia consultando únicamente `_id`. Distingue referencia inexistente de fallo de MongoDB. La futura capa de servicio aplicará esta comprobación antes de la inserción. Al leer un favorito huérfano debe conservar sus notas y mostrar el alojamiento como no disponible para que el usuario decida si elimina su favorito.
+El validador MongoDB estricto rechaza tipos y campos incompatibles. El índice único establece un favorito por alojamiento. MongoDB no mantiene una clave foránea. La primitiva `require_listing` comprueba la referencia consultando únicamente `_id`. Distingue referencia inexistente de fallo de MongoDB. La capa de servicio aplica esta comprobación antes de la inserción. Al leer un favorito huérfano debe conservar sus notas y mostrar el alojamiento como no disponible para que el usuario decida si elimina su favorito.
 
 Ejemplo sintético de documento propio:
 
@@ -121,3 +121,10 @@ Después de la carga oficial única, ejecuta `.venv/bin/python -m scripts.init_d
 La actualización explícita del validador en MAI-01-B reemplazó el anclaje final permisivo de `listing_id` por una coincidencia completa con PCRE2 Unicode. Python rechaza cualquier espacio sin normalizar la referencia. Atlas conservó las opciones Strict/Error. El rol de aplicación se mantuvo limitado y el cambio web autorizado no necesitó modificar privilegios ni recrear la colección. El guardado idempotente y la limitación referencial ante cambios externos se detallan en [ARCHITECTURE.md](ARCHITECTURE.md).
 
 La [auditoría de MAI-01-B](evidence/atlas-audit-b.json) conserva el inventario actualizado en un archivo separado de la evidencia de MAI-01-A. La verificación adicional comparó, antes y después, SHA-256 de la secuencia de hashes BSON de 64 bits calculados por MongoDB y ordenados por `_id`. Coincidieron los 5.555 resultados y la huella. Es una comprobación agregada de estabilidad. La protección principal es la ausencia de acciones de escritura de documentos en esa colección para el usuario dedicado.
+
+## Limitaciones técnicas aceptadas de MAI-01-R4
+
+Project Architect y el usuario aceptaron dos hallazgos P2 como limitaciones del ejercicio en `e70345c81c2ccbf6b81cbfeae8c1150e8227af2a`.
+
+- El tratamiento de errores excepcionales de SASLprep del driver queda fuera de las garantías de sanitización verificadas para los errores habituales de Atlas.
+- La inicialización comprueba el validador y la unicidad de `favorites`. Su detección de incompatibilidades no cubre todas las políticas TTL ni las colecciones limitadas. El entorno aprobado usa una colección ordinaria sin caducidad automática de favoritos.
