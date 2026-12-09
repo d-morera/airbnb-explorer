@@ -1,7 +1,8 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import pytest
-from bson import Decimal128
+from bson import BSON, Decimal128
+from bson.codec_options import CodecOptions
 
 from app.listings import ListingFilters, listing_filter, listing_sort, nearby_pipeline
 from app.market import market_pipeline
@@ -54,3 +55,12 @@ def test_nearby_coordinates_and_distance_units():
     for point in [(181, 41, 1), (2, 91, 1), (2, 41, 0), (2, 41, float("nan"))]:
         with pytest.raises(ValueError):
             nearby_pipeline(*point, ListingFilters(), 5)
+
+
+@pytest.mark.parametrize(("microseconds", "expected"), [(999000, 999000), (999001, 1000000)])
+def test_review_cutoff_survives_bson_encoding(microseconds, expected):
+    utc = datetime(2019, 1, 1, tzinfo=timezone.utc)
+    local = utc.astimezone(timezone(timedelta(hours=1)))
+    query = listing_filter(ListingFilters(stored_review_since=local.replace(microsecond=microseconds)))
+    stored = BSON.encode(query).decode(CodecOptions(tz_aware=True))
+    assert stored["reviews"]["$elemMatch"]["date"]["$gte"] == utc + timedelta(microseconds=expected)

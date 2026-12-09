@@ -20,7 +20,7 @@ cards = collection.find(query, CARD_FIELDS).sort(
 ).skip(0).limit(10)
 ```
 
-El AND implícito exige todos los predicados. `$all` requiere todos los servicios. El texto se escapa como literal y se busca con `$or` sobre nombre y descripción, sin distinguir mayúsculas. `$elemMatch` sobre `reviews` prueba si existe una reseña almacenada con fecha mayor o igual al umbral UTC. `$gte` sobre la puntuación numérica excluye las ausencias. Los recuentos se calculan antes de paginar. Las opciones de orden son ID, precio ascendente o descendente, puntuación y recuento declarado de reseñas. `_id` desempata todos los órdenes. El orden descendente por precio invierte el recorrido completo del índice. Las tarjetas proyectan solo identidad, foto principal, ubicación, características básicas, precio y métricas de reseñas. La paginación empieza en 1 y admite hasta 100 filas.
+El AND implícito exige todos los predicados. `$all` requiere todos los servicios. El texto se escapa como literal y se busca con `$or` sobre nombre y descripción, sin distinguir mayúsculas. `$elemMatch` sobre `reviews` prueba si existe una reseña almacenada con fecha mayor o igual al umbral UTC. BSON guarda milisegundos. Por ejemplo, el límite UTC `12:00:00.001001` se convierte en `12:00:00.002` para excluir la reseña de `12:00:00.001`. Un límite exacto como `12:00:00.001` se conserva. `$gte` sobre la puntuación numérica excluye las ausencias. Los recuentos se calculan antes de paginar. Las opciones de orden son ID, precio ascendente o descendente, puntuación y recuento declarado de reseñas. `_id` desempata todos los órdenes. El orden descendente por precio invierte el recorrido completo del índice. Las tarjetas proyectan solo identidad, foto principal, ubicación, características básicas, precio y métricas de reseñas. La paginación empieza en 1 y admite hasta 100 filas.
 
 **Resultado e índice.** El ejemplo devolvió **275** coincidencias y diez tarjetas en la primera página. Sin filtros hay **5.555** alojamientos. El rango ordenado reutiliza `country_market_price_listing_id`. El filtro por servicios se verifica al leer el documento. La ordenación por puntuación descendente deja las ausencias al final en la muestra.
 
@@ -117,6 +117,20 @@ Ejecuta `.venv/bin/python -m scripts.explain_queries` con las credenciales priva
 | Q-06 favorito por referencia | `listing_id_unique` | 0 / 0 / 0 en vacío y 1 documento leído con el favorito temporal | 0 ms en vacío |
 
 La proyección completa de la tarjeta implica `FETCH` incluso en una consulta de precios que antes podía quedar cubierta con ID e importe (EXP-05). En EXP-03 ya era necesario por capacidad y el volumen examinado se conservó. En proximidad se sigue usando `2dsphere` y se examinan más candidatos que los 214 documentos de EXP-06 al aplicar el desempate estable por distancia e ID. El plan multicampo usa el orden de ID y verifica los filtros sobre los documentos. Las cifras y el tamaño de la muestra justifican reutilizar los índices existentes.
+
+## Demostración sobre Atlas
+
+Configura el entorno según el [README](../README.md). En los ejemplos, `db` es `mongo.database` dentro de `with Mongo(MongoSettings.from_env()) as mongo`. Importa `ListingFilters` y los servicios desde sus módulos. Los resultados corresponden a la muestra histórica de 2019.
+
+| Escenario | Cómo reproducirlo | Qué demuestra y qué observar |
+|---|---|---|
+| 1 · Explorador multicampo | `search_listings(db, ListingFilters(country="ES", market="Barcelona", min_capacity=2, min_price="50", max_price="150", amenities=("Wifi", "Kitchen")), sort="price_asc", page_size=10)`. Repite con `page=2`. | `$all` exige ambos servicios y los comparadores combinan capacidad e importes Decimal128. Total de 275. Las páginas mantienen el orden por importe e ID. |
+| 2 · Proximidad | `nearby_listings(db, 2.17, 41.39, 3, ListingFilters(country="ES", market="Barcelona"), limit=5)`. | `$geoNear` usa el índice 2dsphere con longitud primero y radio de 3.000 m. Las cinco distancias redondeadas son 78, 88, 112, 259 y 262 m. |
+| 3 · Documento y reseñas embebidas | Obtén un ID con `db["listingsAndReviews"].find_one({"reviews.1": {"$exists": True}}, {"_id": 1})`. Llama a `get_listing(db, listing_id, review_page=2, review_page_size=1)`. | El acceso por ID proyecta la ficha. `$size` cuenta las reseñas almacenadas y `$slice` trae una para la segunda página. Compara el recuento almacenado con el declarado. |
+| 4 · Indicadores de mercado | Ejecuta `analyze_market(db)` y luego `analyze_market(db, ListingFilters(country="ES", market="Barcelona"))`. | `$facet` y `$group` producen los indicadores en el servidor. Total global de 5.555 y 4.081 valorados. En Barcelona son 632 y 474, con media histórica de precio 100,95 en unidad sin verificar. |
+| 5 · Popularidad de servicios | Inspecciona `analyze_market(db)["amenities"][:3]`. | `$unwind` expande los arrays, `$group` cuenta una vez por alojamiento y `$sort` ordena por frecuencia. Wifi 5.303, Essentials 5.048 y Kitchen 4.951. |
+| 6 · Favoritos | Ejecuta `AIRBNB_TEST_ATLAS=1 .venv/bin/python -m pytest -m atlas -k test_saved_listings_service`. | El servicio inserta, recupera, actualiza y elimina un favorito temporal. La segunda alta conserva los datos y `$lookup` adjunta la tarjeta. La prueba acota edición y borrado a su propio documento y limpia sus registros. |
+| 7 · Índice de precio | Ejecuta `.venv/bin/python -m scripts.explain_queries` y compara `price_cards` con `multi_field`. | En `price_cards`, las dos igualdades acotan el prefijo del índice compuesto y el rango recorre el resto en orden. Se observaron 28 documentos examinados para 25 tarjetas. `multi_field` usa otro filtro y orden. Sirve para contrastar planes, sin presentarlo como una comparación controlada de tiempos. |
 
 ## Consultas técnicas de MAI-01
 

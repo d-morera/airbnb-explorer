@@ -3,7 +3,7 @@
 import re
 import sys
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal, DecimalException
 from urllib.parse import urlsplit
 
@@ -127,6 +127,12 @@ def listing_filter(filters):
         date = filters.stored_review_since
         if not isinstance(date, datetime) or date.utcoffset() is None:
             raise ValueError("Expected a timezone-aware review date.")
+        # BSON stores UTC milliseconds. Ceiling preserves an inclusive lower bound.
+        try:
+            date = date.astimezone(timezone.utc)
+            date += timedelta(microseconds=-date.microsecond % 1000)
+        except OverflowError:
+            raise ValueError("Review date is outside the supported range.") from None
         query["reviews"] = {"$elemMatch": {"date": {"$gte": date}}}
     return query
 

@@ -57,15 +57,18 @@ Una comprobación previa no equivale a una clave foránea. Si un actor externo p
 
 Las rutas de MAI-03 pueden pasar `current_app.extensions["mongo"].database` a estos servicios. La capa HTTP convierte los parámetros a los tipos de entrada, traduce los errores del driver a mensajes sanitizados y serializa los BSON según los contratos anteriores.
 
-| Servicio | Entrada y resultado |
-|---|---|
-| `app.listings.search_listings` | `ListingFilters`, orden `id`, `price_asc`, `price_desc`, `rating` o `reviews` y página desde 1. Devuelve `items`, `total`, `page` y `page_size`. |
-| `app.listings.filter_options` | País opcional. Devuelve categorías reales y mercados dependientes del país como listas de cadenas. |
-| `app.listings.nearby_listings` | Longitud, latitud, radio en km, filtros y límite. Devuelve tarjetas ordenadas con `distance_m`. |
-| `app.listings.get_listing` | ID original y página de reseñas. Devuelve la ficha proyectada con `photo_urls`, `stored_review_count` e `is_favorite`, o `None`. |
-| `app.market.analyze_market` | Filtros comunes y resultado único con resumen, distribuciones y comparativas. `price_scope` identifica el ámbito monetario o vale `None`. |
-| `app.saved_listings` | Alta idempotente, consulta y edición por ID del anuncio. El listado devuelve la misma estructura de página y una tarjeta bajo `listing` por fila. Consulta y actualización devuelven `None` si falta la fila. El borrado devuelve un booleano. |
+| Futura página | Firma del servicio | Resultado |
+|---|---|---|
+| Explorador | `search_listings(database, filters=ListingFilters(), *, sort="id", page=1, page_size=20)` | Página con `items`, `total`, `page`, `page_size`. Orden permitido `id`, `price_asc`, `price_desc`, `rating` o `reviews`. |
+| Explorador | `filter_options(database, *, country=None)` | Cadenas en `countries`, `markets`, `property_types`, `room_types` y `amenities`. País acota los mercados. |
+| Explorador, proximidad | `nearby_listings(database, longitude, latitude, radius_km, filters=ListingFilters(), *, limit=20)` | Lista de tarjetas con `distance_m`, de menor a mayor distancia. |
+| Detalle | `get_listing(database, listing_id, *, review_page=1, review_page_size=10)` | Ficha con `photo_urls`, `stored_review_count`, `reviews` e `is_favorite`, o `None` si falta el anuncio. |
+| Análisis de mercado | `analyze_market(database, filters=ListingFilters())` | `summary`, distribuciones, `market_comparisons` y `price_scope`. `prices` y `property_prices` solo se devuelven con país y mercado. |
+| Mis alojamientos | `list_favorites(database, *, page=1, page_size=20)` | Página de favoritos con tarjeta adjunta en `listing`, o `listing: None` si falta el anuncio. |
+| Mis alojamientos y detalle | `save_favorite(database, listing_id, notes="")`, `get_favorite(database, listing_id)`, `update_favorite(database, listing_id, notes)`, `delete_favorite(database, listing_id)` | El alta devuelve el favorito. Consulta y edición devuelven un favorito o `None`. El borrado devuelve un booleano. |
 
-Los filtros textuales son cadenas literales. País, mercado y categorías conservan las etiquetas exactas de las opciones. Los mínimos de capacidad, dormitorios, camas y puntuación son enteros. Baños y precios aceptan texto decimal, enteros, `Decimal` o `Decimal128`. La fecha mínima de una reseña requiere zona horaria. Las entradas inválidas producen `ValueError`. Los precios de tarjetas y fichas permanecen como BSON. Las fotos y los comentarios de origen son datos externos. La interfaz debe tratar los comentarios como texto y aplicar la imagen alternativa local si la foto principal es inválida o no carga.
+Explorador y detalle se importan de `app.listings`, el análisis de `app.market` y favoritos de `app.saved_listings`. Los tamaños de página admiten de 1 a 100 resultados, excepto reseñas, que admiten de 1 a 50. Una página fuera de rango tiene la lista vacía. La tarjeta conserva `_id`, nombre, tipo, capacidad, características, foto principal, ubicación, precio y métricas de reseñas según cobertura. La ficha añade descripción, servicios y datos del anfitrión. Usa acceso opcional en campos de origen como `price`, `review_scores` o datos del anfitrión. Presenta precio sin dato y puntuación sin valoración cuando falten, conservando el cero explícito. Las medias sin observaciones son `None`.
+
+Los filtros textuales son cadenas literales. País, mercado y categorías conservan las etiquetas exactas de las opciones. Los mínimos de capacidad, dormitorios, camas y puntuación son enteros. Baños y precios aceptan texto decimal, enteros, `Decimal` o `Decimal128`. La fecha mínima de una reseña requiere zona horaria. El servicio convierte a UTC y eleva cualquier fracción de milisegundo al siguiente valor representable. Las entradas inválidas producen `ValueError`. Un alta con anuncio inexistente produce `ListingNotFound`. `DatabaseUnavailable` señala fallos sanitizados de conexión o verificación y otras operaciones pueden propagar `PyMongoError` al límite HTTP. Los precios de tarjetas y fichas permanecen como BSON. Muestra los datos como históricos de 2019 y los importes con unidad sin verificar. Incluso dentro de un mercado, esa unidad no queda confirmada. Las fotos y los comentarios de origen son datos externos. La interfaz debe tratar los comentarios como texto y aplicar la imagen alternativa local si la foto principal es inválida o no carga.
 
 Las [consultas y evidencias](QUERIES.md) detallan las proyecciones, los operadores y los resultados de Atlas.

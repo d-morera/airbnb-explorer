@@ -18,7 +18,7 @@ from app.listings import ListingFilters, filter_options, get_listing, nearby_lis
 from app.market import analyze_market
 from scripts.audit_db import image_formats
 from tests.atlas_support import (
-    MAX_CANDIDATES, TestFavorites, atlas_operation, suppress_pymongo_logs,
+    MAX_CANDIDATES, OwnedFavoriteWrites, TestFavorites, atlas_operation, suppress_pymongo_logs,
     verify_connection, verify_settings,
 )
 
@@ -247,14 +247,14 @@ def test_nearby_and_market(mongo):
 
 
 @atlas_operation("Comprobar el CRUD funcional de favoritos")
-def test_saved_listings_service(mongo, run, monkeypatch):
+def test_saved_listings_service(mongo, run, make_run, monkeypatch):
     db = mongo.database
     listing_id = candidate_ids(db)[0]
     build = saved_listings.favorite_document
 
     def track_attempt(reference, notes):
         document = build(reference, notes)
-        if notes == run.marker:
+        if notes.startswith(run.marker):
             document["_id"] = ObjectId()
             run.attempted_ids.append(document["_id"])
         return document
@@ -263,7 +263,7 @@ def test_saved_listings_service(mongo, run, monkeypatch):
     favorite = saved_listings.save_favorite(db, listing_id, run.marker)
     persisted = saved_listings.get_favorite(db, listing_id)
     assert persisted == favorite and favorite["_id"] in run.attempted_ids
-    assert saved_listings.save_favorite(db, listing_id, "Ignore this note") == persisted
+    assert saved_listings.save_favorite(db, listing_id, run.marker + " ignored note") == persisted
     assert db[FAVORITES].count_documents({"listing_id": listing_id}) == 1
     plan = db.command("explain", {"find": FAVORITES, "filter": {"listing_id": listing_id},
                                    "limit": 1, "singleBatch": True}, verbosity="executionStats")
@@ -274,12 +274,22 @@ def test_saved_listings_service(mongo, run, monkeypatch):
     assert row["listing"]["_id"] == listing_id
     assert get_listing(db, listing_id)["is_favorite"] is True
 
-    edited = saved_listings.update_favorite(db, listing_id, " " + run.marker + " edited ")
+    own_writes = {FAVORITES: OwnedFavoriteWrites(run, favorite["_id"])}
+    edited = saved_listings.update_favorite(own_writes, listing_id, " " + run.marker + " edited ")
     assert edited["notes"] == run.marker + " edited"
     assert edited["created_at"] == favorite["created_at"]
     assert edited["updated_at"] >= favorite["updated_at"]
-    assert saved_listings.delete_favorite(db, listing_id) is True
-    assert saved_listings.delete_favorite(db, listing_id) is False
+    assert saved_listings.delete_favorite(own_writes, listing_id) is True
+    assert saved_listings.delete_favorite(own_writes, listing_id) is False
     assert saved_listings.get_favorite(db, listing_id) is None
+
+    # A different client replaces the row under the same listing_id. Track it
+    # separately so teardown can clean both synthetic records without touching others.
+    replacement = make_run().claim([listing_id])
+    before = saved_listings.get_favorite(db, listing_id)
+    assert before["_id"] == replacement["_id"] != favorite["_id"]
+    assert saved_listings.update_favorite(own_writes, listing_id, run.marker + " stale") is None
+    assert saved_listings.delete_favorite(own_writes, listing_id) is False
+    assert saved_listings.get_favorite(db, listing_id) == before
     with pytest.raises(ListingNotFound):
         saved_listings.save_favorite(db, "MAI-02-missing-" + uuid4().hex)
