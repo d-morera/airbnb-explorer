@@ -96,7 +96,10 @@ def image_formats(collection):
             {"field": field, "value": "$" + field} for field in fields
         ]}},
         {"$unwind": "$rows"},
-        {"$match": {"rows.value": {"$type": "string", "$ne": ""}}},
+        {"$match": {"$expr": {"$and": [
+            {"$eq": [{"$type": "$rows.value"}, "string"]},
+            {"$ne": ["$rows.value", ""]},
+        ]}}},
         {"$set": {"scheme": {"$switch": {
             "branches": [
                 {"case": {"$regexMatch": {"input": "$rows.value", "regex": "^https://", "options": "i"}},

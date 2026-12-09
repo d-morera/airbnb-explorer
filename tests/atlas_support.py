@@ -1,5 +1,6 @@
 """Safety boundaries and ownership tracking for live test writes."""
 
+import logging
 from contextlib import contextmanager
 from itertools import islice
 from uuid import uuid4
@@ -47,6 +48,31 @@ def atlas_operation(operation):
     except AtlasTestError as sanitized:
         sanitized.__context__ = None
         raise
+
+
+@contextmanager
+def suppress_pymongo_logs():
+    """Silence the driver tree, including children with explicit levels."""
+    parent = logging.getLogger("pymongo")
+    loggers = [parent, *(
+        logger for name, logger in logging.Logger.manager.loggerDict.copy().items()
+        if name.startswith("pymongo.") and isinstance(logger, logging.Logger)
+    )]
+    previous = [(logger, logger.disabled, logger.propagate, logger.handlers)
+                for logger in loggers]
+    sink = logging.NullHandler()
+    try:
+        for logger in loggers:
+            # Descendants created during the test may still propagate here.
+            logger.handlers = [sink]
+            logger.propagate = False
+            logger.disabled = True
+        yield
+    finally:
+        for logger, disabled, propagate, handlers in previous:
+            logger.disabled = disabled
+            logger.propagate = propagate
+            logger.handlers = handlers
 
 
 def verify_settings(settings):

@@ -1,3 +1,5 @@
+import io
+import logging
 import os
 import subprocess
 import sys
@@ -11,7 +13,8 @@ from pymongo.errors import AutoReconnect, ConnectionFailure, DuplicateKeyError, 
 from app.config import MongoSettings
 from tests.atlas_support import (
     ATLAS_DATABASE, ATLAS_HOST, ATLAS_ROLE, ATLAS_USER, EXPECTED_PRIVILEGES,
-    MAX_CANDIDATES, AtlasTestError, TestFavorites, UnsafeAtlasTest, verify_connection, verify_settings,
+    MAX_CANDIDATES, AtlasTestError, TestFavorites, UnsafeAtlasTest,
+    suppress_pymongo_logs, verify_connection, verify_settings,
 )
 from tests.test_atlas import candidate_ids
 
@@ -183,3 +186,40 @@ def test_read_and_teardown(mongo, run):
     assert "Eliminar favoritos de prueba propios: AutoReconnect." in output
     assert "PRIVATE_READ_MARKER" not in output
     assert "PRIVATE_CLEANUP_MARKER" not in output
+
+
+
+@pytest.mark.parametrize("fails", [False, True])
+def test_suppresses_explicit_driver_debug_and_restores_logging(caplog, monkeypatch, fails):
+    child = logging.getLogger("pymongo.command")
+    parent = logging.getLogger("pymongo")
+    unrelated = logging.getLogger("airbnb.synthetic")
+    direct_output = io.StringIO()
+    monkeypatch.setattr(child, "handlers", [logging.StreamHandler(direct_output)])
+    monkeypatch.setattr(child, "disabled", False)
+    monkeypatch.setattr(child, "propagate", True)
+    caplog.set_level(logging.INFO, logger=unrelated.name)
+    caplog.set_level(logging.DEBUG, logger=child.name)
+    settings = [(logger, logger.level, logger.disabled, logger.propagate, logger.handlers)
+                for logger in (parent, child)]
+
+    def emit():
+        with suppress_pymongo_logs():
+            child.debug("synthetic response %s", {"reply": "PRIVATE_SYNTHETIC_REPLY"})
+            unrelated.info("registro ajeno conservado")
+            if fails:
+                raise RuntimeError("fallo sintético")
+    if fails:
+        with pytest.raises(RuntimeError, match="fallo sintético"):
+            emit()
+    else:
+        emit()
+    assert "PRIVATE_SYNTHETIC_REPLY" not in caplog.text
+    assert "PRIVATE_SYNTHETIC_REPLY" not in direct_output.getvalue()
+    assert "registro ajeno conservado" in caplog.text
+    for logger, level, disabled, propagate, handlers in settings:
+        assert (logger.level, logger.disabled, logger.propagate) == (level, disabled, propagate)
+        assert logger.handlers is handlers
+    child.debug("registro restaurado")
+    assert "registro restaurado" in caplog.text
+    assert "registro restaurado" in direct_output.getvalue()

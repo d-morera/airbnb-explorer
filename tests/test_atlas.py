@@ -1,6 +1,5 @@
 """Opt-in real Atlas checks. Only documents owned by this test are removed."""
 
-import logging
 import os
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
@@ -13,8 +12,10 @@ from pymongo.errors import DuplicateKeyError, OperationFailure
 from app.config import MongoSettings
 from app.db import FAVORITES, LISTINGS, Mongo
 from app.favorites import NOTES_LIMIT, ListingNotFound, ensure_resources, require_listing
+from scripts.audit_db import image_formats
 from tests.atlas_support import (
-    MAX_CANDIDATES, TestFavorites, atlas_operation, verify_connection, verify_settings,
+    MAX_CANDIDATES, TestFavorites, atlas_operation, suppress_pymongo_logs,
+    verify_connection, verify_settings,
 )
 
 
@@ -28,15 +29,10 @@ pytestmark = [
 def mongo():
     settings = MongoSettings.from_env()
     verify_settings(settings)
-    driver_logger = logging.getLogger("pymongo")
-    previous_level = driver_logger.level
-    driver_logger.setLevel(logging.CRITICAL + 1)
-    try:
+    with suppress_pymongo_logs():
         with atlas_operation("Gestionar sesión de pruebas Atlas"), Mongo(settings) as connection:
             verify_connection(connection)
             yield connection
-    finally:
-        driver_logger.setLevel(previous_level)
 
 
 @pytest.fixture
@@ -145,3 +141,28 @@ def test_reference_must_exist(mongo):
     require_listing(mongo.database, known)
     with pytest.raises(ListingNotFound):
         require_listing(mongo.database, "MAI-01-B-missing-" + uuid4().hex)
+
+
+
+@atlas_operation("Auditar formatos de imagen sintéticos")
+def test_image_audit_rejects_non_scalar_urls(mongo):
+    documents = [
+        {"images": {"picture_url": value}}
+        for value in ("https://example.test/a", "http://example.test/a", "", None, 42,
+                      ["https://example.test/a"], [])
+    ] + [{}]
+
+    class SyntheticCollection:
+        def aggregate(self, pipeline, **options):
+            return mongo.database[LISTINGS].aggregate([
+                {"$limit": 1},
+                {"$project": {"_id": 0, "fixtures": {"$literal": documents}}},
+                {"$unwind": "$fixtures"},
+                {"$replaceWith": "$fixtures"},
+                *pipeline,
+            ], **options)
+
+    assert image_formats(SyntheticCollection()) == [
+        {"_id": {"field": "images.picture_url", "scheme": "http"}, "count": 1},
+        {"_id": {"field": "images.picture_url", "scheme": "https"}, "count": 1},
+    ]

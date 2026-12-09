@@ -41,3 +41,10 @@ Cambios adicionales acotados a `tests/test_app.py`, `tests/test_atlas_support.py
 - Se añadió una regla temporal /32 de seis horas, autorizada expresamente tras el cambio de IP. Se utilizaron entradas y favoritos sintéticos propios, retirados tras las pruebas. Se conservan la credencial real, el dataset, los índices y el rol dedicado.
 - macOS puede pedir permiso de lectura para el proceso Python. La integración requiere una IP de salida autorizada durante la ejecución. Se conservaron las auditorías y los experimentos de índices de MAI-01-B.
 - Para la revisión de cierre, comparar `4f68176...HEAD` para el correctivo y `19659fb...HEAD` para el acumulado. Priorizar `app/keychain.py`, `app/config.py`, `tests/atlas_support.py` y `tests/test_atlas.py`.
+
+## MAI-01-FIX2 — Cierre de R3
+
+- **FIX2-01 · P2.** Un logger hijo con DEBUG explícito enviaba el marcador sintético al manejador raíz pese al nivel elevado del padre. La sesión de integración silencia los loggers PyMongo y corta su propagación, incluidos los hijos existentes con manejadores propios. Las pruebas verifican la restauración normal y ante excepción, y conservan los logs de otras bibliotecas.
+- **FIX2-02 · P3.** El filtro de consulta `$type` admitía un array con una cadena y Atlas devolvía el error 51104 en `$regexMatch`. La auditoría usa ahora el tipo BSON de agregación en un filtro previo. Se probaron ocho casos mediante una proyección literal de solo lectura. Solo las cadenas HTTPS y HTTP no vacías se contabilizaron.
+- **Verificación.** 75 unitarias y 9 integraciones reales aprobadas, `pip check` sin conflictos, cero favoritos residuales. La auditoría mantuvo 5.555 anuncios y 5.555 URL principales HTTPS. Las secciones analíticas y las definiciones de índices coinciden con la evidencia B. Variaron la fecha de captura, el espacio físico y algunas métricas de tamaño de índices.
+- **Revisión incremental.** Desde `47e7b8903097364aae9637deabe9c801a7b93728` hasta la cabecera de la [PR #1](https://github.com/d-morera/airbnb-explorer/pull/1). Los [checks de CI](https://github.com/d-morera/airbnb-explorer/pull/1/checks) corresponden a la cabecera publicada.
