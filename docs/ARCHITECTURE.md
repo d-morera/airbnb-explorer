@@ -38,18 +38,37 @@ La aplicación obtiene su instancia de `app.extensions["mongo"]`. Se accede a la
 
 Las pruebas unitarias inyectan una conexión local doble y comprueban los límites del contrato. Las pruebas de integración requieren opt-in y verifican el host, la base, la identidad SCRAM, el rol y sus acciones efectivas antes de escribir. Los errores inesperados del driver muestran solo la operación y la categoría. La limpieza se ejecuta en el teardown, de modo que pytest puede informar tanto el fallo del test como el de limpieza. La inicialización se ejecuta de forma explícita antes de las pruebas de escritura y de usar recursos de favoritos.
 
-## Contratos para los próximos lotes
+## Contratos para MAI-03
 
 - Identificadores originales como cadenas exactas. Los documentos propios conservan `ObjectId`. En JSON se serializa `ObjectId` como cadena.
 - Precios con `Decimal128` o `Decimal`. `decimal_text` conserva la precisión y representa el importe como cadena JSON, con exponente cuando proceda. El contrato de unidad histórica, alcance intramercado y valores extremos está en [DATABASE.md](DATABASE.md).
 - Fechas UTC, BSON date y representación ISO 8601 con zona horaria. Distingue campo ausente, nulo y vacío.
 - GeoJSON usa longitud y latitud en ese orden y distancias en metros. Las integraciones de mapa pueden requerir el orden inverso para su API. Conserva arrays de servicios y reseñas y proyecta solo los campos requeridos.
-- Exploración con filtros escalares y servicios, orden determinista con `_id` de desempate y paginación acotada. Detalle por `_id`, proximidad sobre GeoJSON, agregaciones agrupadas por mercado y CRUD sobre `favorites`. Cada consulta definitiva se documentará y probará en los lotes correspondientes.
 
 ### Contrato de escritura de favoritos
 
 Antes de construir una alta, la capa de servicio utiliza `require_listing(database, listing_id)`. Esta primitiva valida la cadena completa y proyecta únicamente `_id`. Una referencia ausente produce `ListingNotFound`; un fallo de MongoDB se expone como `DatabaseUnavailable` sanitizado. `favorite_document` construye los campos propios con notas recortadas y UTC. La colección impone unicidad de la referencia y el validador comprueba esquema y formato.
 
-El guardado futuro será idempotente por `listing_id`. La inserción inicial fijará notas y fechas. Si ya existe un favorito, devolverá el existente y conservará sus notas y fechas. Si dos altas compiten, el índice único arbitra y la capa de servicio recuperará el registro ganador solo ante la colisión del índice de referencia. Los cambios de notas corresponden a una operación explícita.
+El guardado es idempotente por `listing_id`. La inserción inicial fijará notas y fechas. Si ya existe un favorito, devolverá el existente y conservará sus notas y fechas. Si dos altas compiten, el índice único arbitra y la capa de servicio recuperará el registro ganador solo ante la colisión del índice de referencia. Los cambios de notas corresponden a una operación explícita.
 
-Una comprobación previa no equivale a una clave foránea. Si un actor externo puede eliminar un anuncio entre la lectura y la inserción, o después del guardado, puede quedar una referencia huérfana. El rol de la aplicación carece de escrituras sobre la colección original. Las lecturas futuras conservarán las notas del huérfano hasta que el usuario decida eliminar su favorito.
+Una comprobación previa no equivale a una clave foránea. Si un actor externo puede eliminar un anuncio entre la lectura y la inserción, o después del guardado, puede quedar una referencia huérfana. El rol de la aplicación carece de escrituras sobre la colección original. Las lecturas conservan las notas del huérfano hasta que el usuario decida eliminar su favorito.
+
+## Servicios de negocio
+
+Las rutas de MAI-03 pueden pasar `current_app.extensions["mongo"].database` a estos servicios. La capa HTTP convierte los parámetros a los tipos de entrada, traduce los errores del driver a mensajes sanitizados y serializa los BSON según los contratos anteriores.
+
+| Futura página | Firma del servicio | Resultado |
+|---|---|---|
+| Explorador | `search_listings(database, filters=ListingFilters(), *, sort="id", page=1, page_size=20)` | Página con `items`, `total`, `page`, `page_size`. Orden permitido `id`, `price_asc`, `price_desc`, `rating` o `reviews`. |
+| Explorador | `filter_options(database, *, country=None)` | Cadenas en `countries`, `markets`, `property_types`, `room_types` y `amenities`. País acota los mercados. |
+| Explorador, proximidad | `nearby_listings(database, longitude, latitude, radius_km, filters=ListingFilters(), *, limit=20)` | Lista de tarjetas con `distance_m`, de menor a mayor distancia. |
+| Detalle | `get_listing(database, listing_id, *, review_page=1, review_page_size=10)` | Ficha con `photo_urls`, `stored_review_count`, `reviews` e `is_favorite`, o `None` si falta el anuncio. |
+| Análisis de mercado | `analyze_market(database, filters=ListingFilters())` | `summary`, distribuciones, `market_comparisons` y `price_scope`. `prices` y `property_prices` solo se devuelven con país y mercado. |
+| Mis alojamientos | `list_favorites(database, *, page=1, page_size=20)` | Página de favoritos con tarjeta adjunta en `listing`, o `listing: None` si falta el anuncio. |
+| Mis alojamientos y detalle | `save_favorite(database, listing_id, notes="")`, `get_favorite(database, listing_id)`, `update_favorite(database, listing_id, notes)`, `delete_favorite(database, listing_id)` | El alta devuelve el favorito. Consulta y edición devuelven un favorito o `None`. El borrado devuelve un booleano. |
+
+Explorador y detalle se importan de `app.listings`, el análisis de `app.market` y favoritos de `app.saved_listings`. Los tamaños de página admiten de 1 a 100 resultados, excepto reseñas, que admiten de 1 a 50. Una página fuera de rango tiene la lista vacía. La tarjeta conserva `_id`, nombre, tipo, capacidad, características, foto principal, ubicación, precio y métricas de reseñas según cobertura. La ficha añade descripción, servicios y datos del anfitrión. Usa acceso opcional en campos de origen como `price`, `review_scores` o datos del anfitrión. Presenta precio sin dato y puntuación sin valoración cuando falten, conservando el cero explícito. Las medias sin observaciones son `None`.
+
+Los filtros textuales son cadenas literales. País, mercado y categorías conservan las etiquetas exactas de las opciones. Los mínimos de capacidad, dormitorios, camas y puntuación son enteros. Baños y precios aceptan texto decimal, enteros, `Decimal` o `Decimal128`. La fecha mínima de una reseña requiere zona horaria. El servicio convierte a UTC y eleva cualquier fracción de milisegundo al siguiente valor representable. Las entradas inválidas producen `ValueError`. Un alta con anuncio inexistente produce `ListingNotFound`. `DatabaseUnavailable` señala fallos sanitizados de conexión o verificación y otras operaciones pueden propagar `PyMongoError` al límite HTTP. Los precios de tarjetas y fichas permanecen como BSON. Muestra los datos como históricos de 2019 y los importes con unidad sin verificar. Incluso dentro de un mercado, esa unidad no queda confirmada. Las fotos y los comentarios de origen son datos externos. La interfaz debe tratar los comentarios como texto y aplicar la imagen alternativa local si la foto principal es inválida o no carga.
+
+Las [consultas y evidencias](QUERIES.md) detallan las proyecciones, los operadores y los resultados de Atlas.

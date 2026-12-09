@@ -1,6 +1,6 @@
 # Airbnb Explorer
 
-Proyecto académico de Modelado Avanzado de la Información (UAX). Analizará anuncios históricos de alojamiento con MongoDB Atlas y una aplicación web local en Python. Al cierre de MAI-01 están disponibles el arranque de Flask, la comprobación de salud, la auditoría y la inicialización de recursos propios.
+Proyecto académico de Modelado Avanzado de la Información (UAX). Analizará anuncios históricos de alojamiento con MongoDB Atlas y una aplicación web local en Python. Incluye el motor de búsqueda, proximidad, detalle, análisis de mercado y favoritos. Flask ofrece el arranque local y la comprobación de salud. La interfaz corresponde a MAI-03.
 
 ## Instalación y configuración
 
@@ -29,9 +29,9 @@ La carga administrativa de `sample_airbnb` se hace desde [Atlas](docs/DATABASE.m
 .venv/bin/python -m pytest -m 'not atlas'
 AIRBNB_TEST_ATLAS=1 .venv/bin/python -m pytest -m atlas
 .venv/bin/python -m scripts.audit_db > /tmp/airbnb-audit.json
-.venv/bin/python -m scripts.explain_db > /tmp/airbnb-explain.json
+.venv/bin/python -m scripts.explain_queries > /tmp/airbnb-explain.json
 ```
 
 Las pruebas Atlas realizan escrituras acotadas con limpieza en `favorites`. Exigen la IP autorizada, el host y la base del proyecto, el usuario dedicado y su rol efectivo. Antes de escribir, verifican la sesión y dejan de ejecutarse si detectan permisos distintos. Las pruebas unitarias y la CI se ejecutan sin Atlas. Los experimentos de consulta son de solo lectura. En una base sin favoritos, el experimento de índice único devuelve cero coincidencias. Las evidencias de la iteración se tomaron con un favorito de prueba y se limpiaron al terminar.
 
-Los anuncios, precios, reseñas y valores de disponibilidad son históricos. El motor de consultas y la interfaz funcional corresponden a los lotes siguientes. Consulta los [requisitos](docs/REQUIREMENTS.md), la [arquitectura](docs/ARCHITECTURE.md), el [modelo](docs/DATABASE.md), las [consultas técnicas](docs/QUERIES.md) y el [roadmap](docs/ROADMAP.md).
+Los anuncios, precios, reseñas y valores de disponibilidad son históricos. Los contratos Python del motor están disponibles para integrarlos en las rutas de MAI-03. Consulta los [requisitos](docs/REQUIREMENTS.md), la [arquitectura](docs/ARCHITECTURE.md), el [modelo](docs/DATABASE.md), las [consultas y resultados de Atlas](docs/QUERIES.md) y el [roadmap](docs/ROADMAP.md).

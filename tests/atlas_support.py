@@ -143,3 +143,23 @@ class TestFavorites:
         with atlas_operation("Comprobar la limpieza de favoritos de prueba"):
             if self.collection.count_documents(owned):
                 raise RuntimeError("Persisten documentos de prueba de esta ejecución.")
+
+
+class OwnedFavoriteWrites:
+    """Restrict service update/delete calls to a favorite tracked by this test."""
+
+    def __init__(self, owner, record_id):
+        if record_id not in owner.attempted_ids:
+            raise ValueError("Favorite ID is not tracked by the test.")
+        self.collection = owner.collection
+        self.record_id = record_id
+        self.marker = owner.marker
+
+    def _owned_filter(self, query):
+        return {"$and": [query, {"_id": self.record_id, "notes": {"$regex": "^" + self.marker}}]}
+
+    def find_one_and_update(self, query, *args, **kwargs):
+        return self.collection.find_one_and_update(self._owned_filter(query), *args, **kwargs)
+
+    def delete_one(self, query):
+        return self.collection.delete_one(self._owned_filter(query))
