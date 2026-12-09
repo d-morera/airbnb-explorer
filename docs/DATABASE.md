@@ -6,7 +6,7 @@ MongoDB distribuye `sample_airbnb` como muestra de anuncios y reseñas procedent
 
 El clúster opera en Atlas Free (M0), MongoDB 8.0.40, en AWS París. El gráfico **Logical Size** pasó de aproximadamente 143 a 233 MB, con alrededor de 279 MB de margen sobre 512 MB. Son lecturas aproximadas del gráfico, que incorpora datos e índices. El tamaño lógico y el espacio en disco de una colección son métricas distintas. [Cuotas de Atlas Free](https://www.mongodb.com/docs/atlas/reference/free-shared-limitations/) · [Métrica Logical Size](https://www.mongodb.com/docs/atlas/reference/alert-conditions/)
 
-Las cifras exactas de `dbStats` para `sample_airbnb` son **94.362.191 bytes** de datos, **737.280 bytes** de índices y **57.626.624 bytes** de almacenamiento. Para `listingsAndReviews`, `collStats` registró 94.362.191 bytes de datos, 729.088 de índices y 57.622.528 de almacenamiento. La base contiene las dos colecciones del proyecto.
+En MAI-01-A, las cifras exactas de `dbStats` para `sample_airbnb` son **94.362.191 bytes** de datos, **737.280 bytes** de índices y **57.626.624 bytes** de almacenamiento. Para `listingsAndReviews`, `collStats` registró 94.362.191 bytes de datos, 729.088 de índices y 57.622.528 de almacenamiento. La base contiene las dos colecciones del proyecto.
 
 ## Auditoría reproducible
 
@@ -73,7 +73,7 @@ Ejemplo de fragmento de anuncio con datos sintéticos:
 
 `favorites` es monousuario. El contrato exige `_id` ObjectId, `listing_id` string no vacía y sin espacios, `notes` string de hasta 1.000 caracteres y `created_at` y `updated_at` BSON date. El constructor entrega texto recortado, anotación vacía por defecto y fechas iniciales UTC iguales. El driver genera `_id` cuando se omite. Al actualizar, la capa de servicio conservará `created_at` y establecerá `updated_at` en UTC.
 
-El validador MongoDB estricto rechaza tipos y campos incompatibles. El índice único establece un favorito por alojamiento. MongoDB no mantiene una clave foránea. La capa de servicio de escritura deberá comprobar que `listing_id` existe y rechazar la creación si el alojamiento falta. Al leer un favorito huérfano debe conservar sus notas y mostrar el alojamiento como no disponible para que el usuario decida si elimina su favorito.
+El validador MongoDB estricto rechaza tipos y campos incompatibles. El índice único establece un favorito por alojamiento. MongoDB no mantiene una clave foránea. La primitiva `require_listing` comprueba la referencia consultando únicamente `_id`. Distingue referencia inexistente de fallo de MongoDB. La futura capa de servicio aplicará esta comprobación antes de la inserción. Al leer un favorito huérfano debe conservar sus notas y mostrar el alojamiento como no disponible para que el usuario decida si elimina su favorito.
 
 Ejemplo sintético de documento propio:
 
@@ -95,12 +95,29 @@ Ejemplo sintético de documento propio:
 | `listingsAndReviews` | `name_1` existente | Candidato para orden o rangos sobre nombre. Evaluar colación y patrón de búsqueda antes de usarlo. |
 | `listingsAndReviews` | `property_type_1_room_type_1_beds_1` existente | Evaluar predicados de igualdad por prefijo y orden o rango posterior. |
 | `listingsAndReviews` | `address.location_2dsphere` existente | Compatible con puntos GeoJSON y previsto para proximidad. |
+| `listingsAndReviews` | `country_market_price_listing_id` creado en MAI-01-B | Igualdad por país y mercado, precio y desempate por `_id`. |
 | `favorites` | `_id_` automático y `listing_id_unique` creado | Identidad propia, referencias únicas y consulta por alojamiento. |
 
-En iteraciones posteriores, medir con `explain` el uso de índices simples y compuestos orientados al filtro y orden real. Evaluar un multikey sobre `amenities` para el filtro por servicios y combinarlo solo si las consultas, cardinalidades y orden lo justifican. Conservar el índice geoespacial existente. MAI-01-A no añadió índices sobre la colección original.
+En iteraciones posteriores, medir con `explain` el uso de índices simples y compuestos orientados al filtro y orden real. Evaluar un multikey sobre `amenities` para el filtro por servicios y combinarlo solo si las consultas, cardinalidades y orden lo justifican. Conservar el índice geoespacial existente. MAI-01-A conservó el inventario inicial. MAI-01-B añadió un solo índice compuesto, con un tamaño físico observado de 151.552 bytes. El planificador lo eligió sin `hint` para el filtro y el orden monetario por mercado. El filtro por servicios quedó en escaneo acotado y no justificó un multikey dedicado. [Experimentos y tablas](QUERIES.md)
 
 La credencial dedicada usa `airbnbExplorer`, acotado a `sample_airbnb`. La lectura y la gestión autorizada de índices se aplican a `listingsAndReviews`. La escritura se limita a `favorites`. La importación administrativa se realizó desde la sesión web de Atlas y la inicialización, auditoría y pruebas con el usuario dedicado.
 
 ## Reproducción
 
 Después de la carga oficial única, ejecuta `.venv/bin/python -m scripts.init_db` dos veces. El comando prepara solo `favorites`, verifica validador, nivel estricto e índice y detiene la ejecución ante metadatos incompatibles. No repara de forma implícita un recurso preexistente. Ejecuta `.venv/bin/python -m scripts.audit_db` para obtener los agregados sin descargar documentos. Las comprobaciones de escritura utilizan `AIRBNB_TEST_ATLAS=1 .venv/bin/python -m pytest -m atlas` y retiran solo sus propios registros.
+
+## Contratos de datos para MAI-02 y MAI-03
+
+| Área | Contrato |
+|---|---|
+| Precio | Conservar `Decimal128` o `Decimal` exactos y serializar como cadena con `decimal_text`. El valor histórico se muestra con unidad no verificada, sin asignar moneda por país ni convertir a euros o dólares. Las estadísticas monetarias, filtros de precio y orden por importe se restringen por defecto a un país y mercado seleccionados. Un mercado único tampoco prueba que todas las unidades sean comparables. Los cruces entre mercados pueden usar capacidad, tipo, cobertura, número de anuncios u otras medidas no monetarias. |
+| Precio atípico | Se conserva el máximo de 48.842,00 y el resto de valores originales. Cualquier recorte o exclusión analítica futura deberá ser explícito y comunicar el umbral y cuántos anuncios se excluyen. |
+| Puntuación | Usar `review_scores.review_scores_rating`, observado como entero entre 20 y 100. Hay 4.081 valores y 1.474 ausencias. Un campo ausente o nulo se muestra como sin valoración y queda fuera de media y percentiles. Un cero explícito es un dato distinto y se informa como valor o anomalía según el rango verificado. Las estadísticas muestran tanto el total filtrado como el número de valores válidos incluidos. |
+| Reseñas | `number_of_reviews` mide el recuento declarado por la fuente. `size(reviews)` mide los documentos disponibles para ficha o análisis del material embebido. Difieren en 244 casos. La popularidad declarada usa la primera métrica y la cobertura del contenido la segunda. |
+| GeoJSON | `address.location` es un `Point` con dos coordenadas numéricas en orden [longitud, latitud]. Rangos [−180, 180] y [−90, 90]. Atlas usa metros para el límite y la distancia de `$geoNear` con GeoJSON. Adaptar el orden si la librería de mapas usa [latitud, longitud]. Se conserva el índice `2dsphere`. |
+| Imagen | Aceptar una URL absoluta HTTPS con host en `images.picture_url`. Si falta, está vacía, es inválida o el navegador informa error de carga, usar una imagen alternativa local de la interfaz. Los otros campos observados están vacíos. La muestra histórica no garantiza disponibilidad ni contenido de URL. |
+| Fechas | Mantener BSON date con UTC y representar en ISO 8601 con zona horaria. `last_scraped` y `calendar_last_scraped` corresponden a febrero y marzo de 2019. `first_review` y `last_review` son opcionales. Los campos de disponibilidad representan la captura histórica. Las escrituras propias conservan `created_at` y actualizan `updated_at` en UTC. |
+
+La actualización explícita del validador en MAI-01-B reemplazó el anclaje final permisivo de `listing_id` por una coincidencia completa con PCRE2 Unicode. Python rechaza cualquier espacio sin normalizar la referencia. Atlas conservó las opciones Strict/Error. El rol de aplicación se mantuvo limitado y el cambio web autorizado no necesitó modificar privilegios ni recrear la colección. El guardado idempotente y la limitación referencial ante cambios externos se detallan en [ARCHITECTURE.md](ARCHITECTURE.md).
+
+La [auditoría de MAI-01-B](evidence/atlas-audit-b.json) conserva el inventario actualizado en un archivo separado de la evidencia de MAI-01-A. La verificación adicional comparó, antes y después, SHA-256 de la secuencia de hashes BSON de 64 bits calculados por MongoDB y ordenados por `_id`. Coincidieron los 5.555 resultados y la huella. Es una comprobación agregada de estabilidad. La protección principal es la ausencia de acciones de escritura de documentos en esa colección para el usuario dedicado.

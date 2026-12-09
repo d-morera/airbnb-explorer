@@ -43,7 +43,7 @@ def test_config_rejects_invalid_values(env):
 
 def test_keychain_is_used_only_for_project_user(monkeypatch):
     monkeypatch.setattr("app.config.sys.platform", "darwin")
-    run = Mock(return_value=SimpleNamespace(stdout=SYNTHETIC_PASSWORD + "\n", returncode=0))
+    run = Mock(return_value=SimpleNamespace(stdout=(SYNTHETIC_PASSWORD + "\n").encode(), returncode=0))
     monkeypatch.setattr("app.config.subprocess.run", run)
     assert MongoSettings(HOST, "airbnb-explorer").resolve_password() == SYNTHETIC_PASSWORD
     assert SYNTHETIC_PASSWORD not in run.call_args.args[0]
@@ -89,3 +89,12 @@ def test_health_returns_sanitized_503():
     assert response.status_code == 503
     assert response.json == {"status": "unavailable"}
     assert SYNTHETIC_PASSWORD not in response.get_data(as_text=True)
+
+
+@pytest.mark.parametrize("secret", ["árbol\nlínea", "a\rb", "ends-with-CR\r", "final\n"])
+def test_keychain_preserves_utf8_and_password_line_endings(monkeypatch, secret):
+    monkeypatch.setattr("app.config.sys.platform", "darwin")
+    run = Mock(return_value=SimpleNamespace(stdout=secret.encode() + b"\n", returncode=0))
+    monkeypatch.setattr("app.config.subprocess.run", run)
+    assert MongoSettings(HOST, "airbnb-explorer").resolve_password() == secret
+    assert "text" not in run.call_args.kwargs

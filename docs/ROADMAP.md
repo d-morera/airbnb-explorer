@@ -3,8 +3,9 @@
 | Lote | Estado y dependencia |
 |---|---|
 | MAI-00 | Completado. El usuario confirmó Compass y se verificó la conexión Python a Atlas. |
-| MAI-01-A | Implementación en `codex/mai-01`, sujeta a revisión independiente A y evaluación de Project Architect. |
-| MAI-01-B | Pendiente de revisión A, evaluación y encargo específico. |
+| MAI-01-A | Implementada y revisada en `codex/mai-01`. |
+| MAI-01-R1 | Dos P2 y un P3. Coincidencia completa del ID, credenciales dedicadas de pruebas y colisión de reservas concurrentes. |
+| MAI-01-B | Correcciones R1, integridad, contratos y evaluación de índices completadas. Pendiente de MAI-01-R2 y evaluación final. |
 | MAI-02 | Pendiente de aprobación e integración de MAI-01. |
 | MAI-03 | Pendiente del motor de consultas de MAI-02. |
 | MAI-04 | Pendiente de la aplicación integrada y de la validación final. |

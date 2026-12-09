@@ -1,0 +1,843 @@
+{
+  "observed_at_utc": {
+    "$date": "2026-12-09T14:10:09.968Z"
+  },
+  "verbosity": "executionStats",
+  "hint_used": false,
+  "favorite_controlled_document": true,
+  "listings_indexes": {
+    "_id_": {
+      "v": 2,
+      "key": [
+        [
+          "_id",
+          1
+        ]
+      ]
+    },
+    "name_1": {
+      "v": 2,
+      "key": [
+        [
+          "name",
+          1
+        ]
+      ],
+      "background": true
+    },
+    "address.location_2dsphere": {
+      "v": 2,
+      "key": [
+        [
+          "address.location",
+          "2dsphere"
+        ]
+      ],
+      "background": true,
+      "2dsphereIndexVersion": 3
+    },
+    "property_type_1_room_type_1_beds_1": {
+      "v": 2,
+      "key": [
+        [
+          "property_type",
+          1
+        ],
+        [
+          "room_type",
+          1
+        ],
+        [
+          "beds",
+          1
+        ]
+      ],
+      "background": true
+    },
+    "country_market_price_listing_id": {
+      "v": 2,
+      "key": [
+        [
+          "address.country_code",
+          1
+        ],
+        [
+          "address.market",
+          1
+        ],
+        [
+          "price",
+          1
+        ],
+        [
+          "_id",
+          1
+        ]
+      ]
+    }
+  },
+  "favorites_indexes": {
+    "_id_": {
+      "v": 2,
+      "key": [
+        [
+          "_id",
+          1
+        ]
+      ]
+    },
+    "listing_id_unique": {
+      "v": 2,
+      "key": [
+        [
+          "listing_id",
+          1
+        ]
+      ],
+      "unique": true
+    }
+  },
+  "listings_index_sizes_bytes": {
+    "_id_": 311296,
+    "name_1": 253952,
+    "address.location_2dsphere": 98304,
+    "property_type_1_room_type_1_beds_1": 65536,
+    "country_market_price_listing_id": 151552
+  },
+  "experiments": {
+    "EXP-01": {
+      "operation": {
+        "find": "listingsAndReviews",
+        "filter": {
+          "_id": "<referencia real omitida>"
+        },
+        "projection": {
+          "_id": 1
+        },
+        "limit": 1
+      },
+      "repetitions": [
+        {
+          "winning_plan": [
+            {
+              "stage": "EXPRESS_IXSCAN",
+              "indexName": "_id_"
+            }
+          ],
+          "pipeline_stages": [],
+          "documents_examined": 1,
+          "keys_examined": 1,
+          "n_returned": 1,
+          "docs_per_result": 1.0,
+          "server_execution_time_ms": 0,
+          "pipeline_time_estimate_ms": null
+        },
+        {
+          "winning_plan": [
+            {
+              "stage": "EXPRESS_IXSCAN",
+              "indexName": "_id_"
+            }
+          ],
+          "pipeline_stages": [],
+          "documents_examined": 1,
+          "keys_examined": 1,
+          "n_returned": 1,
+          "docs_per_result": 1.0,
+          "server_execution_time_ms": 0,
+          "pipeline_time_estimate_ms": null
+        },
+        {
+          "winning_plan": [
+            {
+              "stage": "EXPRESS_IXSCAN",
+              "indexName": "_id_"
+            }
+          ],
+          "pipeline_stages": [],
+          "documents_examined": 1,
+          "keys_examined": 1,
+          "n_returned": 1,
+          "docs_per_result": 1.0,
+          "server_execution_time_ms": 0,
+          "pipeline_time_estimate_ms": null
+        }
+      ]
+    },
+    "EXP-02": {
+      "operation": {
+        "find": "listingsAndReviews",
+        "filter": {
+          "property_type": "Apartment",
+          "room_type": "Private room",
+          "beds": 2
+        },
+        "projection": {
+          "_id": 1
+        },
+        "limit": 25
+      },
+      "repetitions": [
+        {
+          "winning_plan": [
+            {
+              "stage": "LIMIT"
+            },
+            {
+              "stage": "PROJECTION_SIMPLE"
+            },
+            {
+              "stage": "FETCH"
+            },
+            {
+              "stage": "IXSCAN",
+              "indexName": "property_type_1_room_type_1_beds_1"
+            }
+          ],
+          "pipeline_stages": [],
+          "documents_examined": 25,
+          "keys_examined": 25,
+          "n_returned": 25,
+          "docs_per_result": 1.0,
+          "server_execution_time_ms": 0,
+          "pipeline_time_estimate_ms": null
+        },
+        {
+          "winning_plan": [
+            {
+              "stage": "LIMIT"
+            },
+            {
+              "stage": "PROJECTION_SIMPLE"
+            },
+            {
+              "stage": "FETCH"
+            },
+            {
+              "stage": "IXSCAN",
+              "indexName": "property_type_1_room_type_1_beds_1"
+            }
+          ],
+          "pipeline_stages": [],
+          "documents_examined": 25,
+          "keys_examined": 25,
+          "n_returned": 25,
+          "docs_per_result": 1.0,
+          "server_execution_time_ms": 0,
+          "pipeline_time_estimate_ms": null
+        },
+        {
+          "winning_plan": [
+            {
+              "stage": "LIMIT"
+            },
+            {
+              "stage": "PROJECTION_SIMPLE"
+            },
+            {
+              "stage": "FETCH"
+            },
+            {
+              "stage": "IXSCAN",
+              "indexName": "property_type_1_room_type_1_beds_1"
+            }
+          ],
+          "pipeline_stages": [],
+          "documents_examined": 25,
+          "keys_examined": 25,
+          "n_returned": 25,
+          "docs_per_result": 1.0,
+          "server_execution_time_ms": 0,
+          "pipeline_time_estimate_ms": null
+        }
+      ]
+    },
+    "EXP-03": {
+      "operation": {
+        "find": "listingsAndReviews",
+        "filter": {
+          "address.country_code": "ES",
+          "address.market": "Barcelona",
+          "accommodates": {
+            "$gte": 2
+          },
+          "price": {
+            "$gte": {
+              "$numberDecimal": "37.5000"
+            },
+            "$lte": {
+              "$numberDecimal": "62.5000"
+            }
+          }
+        },
+        "projection": {
+          "_id": 1,
+          "price": 1
+        },
+        "sort": {
+          "price": 1,
+          "_id": 1
+        },
+        "limit": 25
+      },
+      "repetitions": [
+        {
+          "winning_plan": [
+            {
+              "stage": "LIMIT"
+            },
+            {
+              "stage": "PROJECTION_SIMPLE"
+            },
+            {
+              "stage": "FETCH"
+            },
+            {
+              "stage": "IXSCAN",
+              "indexName": "country_market_price_listing_id"
+            }
+          ],
+          "pipeline_stages": [],
+          "documents_examined": 28,
+          "keys_examined": 28,
+          "n_returned": 25,
+          "docs_per_result": 1.12,
+          "server_execution_time_ms": 0,
+          "pipeline_time_estimate_ms": null
+        },
+        {
+          "winning_plan": [
+            {
+              "stage": "LIMIT"
+            },
+            {
+              "stage": "PROJECTION_SIMPLE"
+            },
+            {
+              "stage": "FETCH"
+            },
+            {
+              "stage": "IXSCAN",
+              "indexName": "country_market_price_listing_id"
+            }
+          ],
+          "pipeline_stages": [],
+          "documents_examined": 28,
+          "keys_examined": 28,
+          "n_returned": 25,
+          "docs_per_result": 1.12,
+          "server_execution_time_ms": 0,
+          "pipeline_time_estimate_ms": null
+        },
+        {
+          "winning_plan": [
+            {
+              "stage": "LIMIT"
+            },
+            {
+              "stage": "PROJECTION_SIMPLE"
+            },
+            {
+              "stage": "FETCH"
+            },
+            {
+              "stage": "IXSCAN",
+              "indexName": "country_market_price_listing_id"
+            }
+          ],
+          "pipeline_stages": [],
+          "documents_examined": 28,
+          "keys_examined": 28,
+          "n_returned": 25,
+          "docs_per_result": 1.12,
+          "server_execution_time_ms": 0,
+          "pipeline_time_estimate_ms": null
+        }
+      ]
+    },
+    "EXP-04": {
+      "operation": {
+        "find": "listingsAndReviews",
+        "filter": {
+          "amenities": {
+            "$all": [
+              "Wifi",
+              "Kitchen"
+            ]
+          }
+        },
+        "projection": {
+          "_id": 1
+        },
+        "limit": 25
+      },
+      "repetitions": [
+        {
+          "winning_plan": [
+            {
+              "stage": "LIMIT"
+            },
+            {
+              "stage": "PROJECTION_SIMPLE"
+            },
+            {
+              "stage": "COLLSCAN"
+            }
+          ],
+          "pipeline_stages": [],
+          "documents_examined": 28,
+          "keys_examined": 0,
+          "n_returned": 25,
+          "docs_per_result": 1.12,
+          "server_execution_time_ms": 0,
+          "pipeline_time_estimate_ms": null
+        },
+        {
+          "winning_plan": [
+            {
+              "stage": "LIMIT"
+            },
+            {
+              "stage": "PROJECTION_SIMPLE"
+            },
+            {
+              "stage": "COLLSCAN"
+            }
+          ],
+          "pipeline_stages": [],
+          "documents_examined": 28,
+          "keys_examined": 0,
+          "n_returned": 25,
+          "docs_per_result": 1.12,
+          "server_execution_time_ms": 0,
+          "pipeline_time_estimate_ms": null
+        },
+        {
+          "winning_plan": [
+            {
+              "stage": "LIMIT"
+            },
+            {
+              "stage": "PROJECTION_SIMPLE"
+            },
+            {
+              "stage": "COLLSCAN"
+            }
+          ],
+          "pipeline_stages": [],
+          "documents_examined": 28,
+          "keys_examined": 0,
+          "n_returned": 25,
+          "docs_per_result": 1.12,
+          "server_execution_time_ms": 0,
+          "pipeline_time_estimate_ms": null
+        }
+      ]
+    },
+    "EXP-05": {
+      "operation": {
+        "find": "listingsAndReviews",
+        "filter": {
+          "address.country_code": "ES",
+          "address.market": "Barcelona"
+        },
+        "projection": {
+          "_id": 1,
+          "price": 1
+        },
+        "sort": {
+          "price": 1,
+          "_id": 1
+        },
+        "limit": 25
+      },
+      "repetitions": [
+        {
+          "winning_plan": [
+            {
+              "stage": "LIMIT"
+            },
+            {
+              "stage": "PROJECTION_COVERED"
+            },
+            {
+              "stage": "IXSCAN",
+              "indexName": "country_market_price_listing_id"
+            }
+          ],
+          "pipeline_stages": [],
+          "documents_examined": 0,
+          "keys_examined": 25,
+          "n_returned": 25,
+          "docs_per_result": 0.0,
+          "server_execution_time_ms": 0,
+          "pipeline_time_estimate_ms": null
+        },
+        {
+          "winning_plan": [
+            {
+              "stage": "LIMIT"
+            },
+            {
+              "stage": "PROJECTION_COVERED"
+            },
+            {
+              "stage": "IXSCAN",
+              "indexName": "country_market_price_listing_id"
+            }
+          ],
+          "pipeline_stages": [],
+          "documents_examined": 0,
+          "keys_examined": 25,
+          "n_returned": 25,
+          "docs_per_result": 0.0,
+          "server_execution_time_ms": 0,
+          "pipeline_time_estimate_ms": null
+        },
+        {
+          "winning_plan": [
+            {
+              "stage": "LIMIT"
+            },
+            {
+              "stage": "PROJECTION_COVERED"
+            },
+            {
+              "stage": "IXSCAN",
+              "indexName": "country_market_price_listing_id"
+            }
+          ],
+          "pipeline_stages": [],
+          "documents_examined": 0,
+          "keys_examined": 25,
+          "n_returned": 25,
+          "docs_per_result": 0.0,
+          "server_execution_time_ms": 0,
+          "pipeline_time_estimate_ms": null
+        }
+      ]
+    },
+    "EXP-06": {
+      "operation": {
+        "aggregate": "listingsAndReviews",
+        "cursor": {},
+        "pipeline": [
+          {
+            "$geoNear": {
+              "near": {
+                "type": "Point",
+                "coordinates": [
+                  2.17,
+                  41.4
+                ]
+              },
+              "key": "address.location",
+              "distanceField": "distance_m",
+              "maxDistance": 15000,
+              "spherical": true
+            }
+          },
+          {
+            "$limit": 25
+          },
+          {
+            "$project": {
+              "_id": 1,
+              "distance_m": 1
+            }
+          }
+        ]
+      },
+      "repetitions": [
+        {
+          "winning_plan": [
+            {
+              "stage": "GEO_NEAR_2DSPHERE",
+              "indexName": "address.location_2dsphere"
+            },
+            {
+              "stage": "FETCH"
+            },
+            {
+              "stage": "IXSCAN",
+              "indexName": "address.location_2dsphere"
+            },
+            {
+              "stage": "FETCH"
+            },
+            {
+              "stage": "IXSCAN",
+              "indexName": "address.location_2dsphere"
+            }
+          ],
+          "pipeline_stages": [
+            "$geoNearCursor",
+            "$limit",
+            "$project"
+          ],
+          "documents_examined": 214,
+          "keys_examined": 260,
+          "n_returned": 25,
+          "docs_per_result": 8.56,
+          "server_execution_time_ms": 3,
+          "pipeline_time_estimate_ms": 2
+        },
+        {
+          "winning_plan": [
+            {
+              "stage": "GEO_NEAR_2DSPHERE",
+              "indexName": "address.location_2dsphere"
+            },
+            {
+              "stage": "FETCH"
+            },
+            {
+              "stage": "IXSCAN",
+              "indexName": "address.location_2dsphere"
+            },
+            {
+              "stage": "FETCH"
+            },
+            {
+              "stage": "IXSCAN",
+              "indexName": "address.location_2dsphere"
+            }
+          ],
+          "pipeline_stages": [
+            "$geoNearCursor",
+            "$limit",
+            "$project"
+          ],
+          "documents_examined": 214,
+          "keys_examined": 260,
+          "n_returned": 25,
+          "docs_per_result": 8.56,
+          "server_execution_time_ms": 2,
+          "pipeline_time_estimate_ms": 1
+        },
+        {
+          "winning_plan": [
+            {
+              "stage": "GEO_NEAR_2DSPHERE",
+              "indexName": "address.location_2dsphere"
+            },
+            {
+              "stage": "FETCH"
+            },
+            {
+              "stage": "IXSCAN",
+              "indexName": "address.location_2dsphere"
+            },
+            {
+              "stage": "FETCH"
+            },
+            {
+              "stage": "IXSCAN",
+              "indexName": "address.location_2dsphere"
+            }
+          ],
+          "pipeline_stages": [
+            "$geoNearCursor",
+            "$limit",
+            "$project"
+          ],
+          "documents_examined": 214,
+          "keys_examined": 260,
+          "n_returned": 25,
+          "docs_per_result": 8.56,
+          "server_execution_time_ms": 2,
+          "pipeline_time_estimate_ms": 2
+        }
+      ]
+    },
+    "EXP-07": {
+      "operation": {
+        "aggregate": "listingsAndReviews",
+        "cursor": {},
+        "pipeline": [
+          {
+            "$match": {
+              "address.country_code": "ES"
+            }
+          },
+          {
+            "$group": {
+              "_id": "$address.market",
+              "listings": {
+                "$sum": 1
+              },
+              "mean_accommodates": {
+                "$avg": "$accommodates"
+              }
+            }
+          },
+          {
+            "$sort": {
+              "_id": 1
+            }
+          }
+        ]
+      },
+      "repetitions": [
+        {
+          "winning_plan": [
+            {
+              "stage": "GROUP"
+            },
+            {
+              "stage": "FETCH"
+            },
+            {
+              "stage": "IXSCAN",
+              "indexName": "country_market_price_listing_id"
+            }
+          ],
+          "pipeline_stages": [
+            "$cursor",
+            "$sort"
+          ],
+          "documents_examined": 633,
+          "keys_examined": 633,
+          "n_returned": 2,
+          "docs_per_result": 316.5,
+          "server_execution_time_ms": 3,
+          "pipeline_time_estimate_ms": 3
+        },
+        {
+          "winning_plan": [
+            {
+              "stage": "GROUP"
+            },
+            {
+              "stage": "FETCH"
+            },
+            {
+              "stage": "IXSCAN",
+              "indexName": "country_market_price_listing_id"
+            }
+          ],
+          "pipeline_stages": [
+            "$cursor",
+            "$sort"
+          ],
+          "documents_examined": 633,
+          "keys_examined": 633,
+          "n_returned": 2,
+          "docs_per_result": 316.5,
+          "server_execution_time_ms": 3,
+          "pipeline_time_estimate_ms": 2
+        },
+        {
+          "winning_plan": [
+            {
+              "stage": "GROUP"
+            },
+            {
+              "stage": "FETCH"
+            },
+            {
+              "stage": "IXSCAN",
+              "indexName": "country_market_price_listing_id"
+            }
+          ],
+          "pipeline_stages": [
+            "$cursor",
+            "$sort"
+          ],
+          "documents_examined": 633,
+          "keys_examined": 633,
+          "n_returned": 2,
+          "docs_per_result": 316.5,
+          "server_execution_time_ms": 3,
+          "pipeline_time_estimate_ms": 1
+        }
+      ]
+    },
+    "EXP-08": {
+      "operation": {
+        "find": "favorites",
+        "filter": {
+          "listing_id": "<referencia real omitida>"
+        },
+        "projection": {
+          "_id": 1
+        },
+        "limit": 1
+      },
+      "repetitions": [
+        {
+          "winning_plan": [
+            {
+              "stage": "LIMIT"
+            },
+            {
+              "stage": "PROJECTION_SIMPLE"
+            },
+            {
+              "stage": "FETCH"
+            },
+            {
+              "stage": "IXSCAN",
+              "indexName": "listing_id_unique"
+            }
+          ],
+          "pipeline_stages": [],
+          "documents_examined": 1,
+          "keys_examined": 1,
+          "n_returned": 1,
+          "docs_per_result": 1.0,
+          "server_execution_time_ms": 0,
+          "pipeline_time_estimate_ms": null
+        },
+        {
+          "winning_plan": [
+            {
+              "stage": "LIMIT"
+            },
+            {
+              "stage": "PROJECTION_SIMPLE"
+            },
+            {
+              "stage": "FETCH"
+            },
+            {
+              "stage": "IXSCAN",
+              "indexName": "listing_id_unique"
+            }
+          ],
+          "pipeline_stages": [],
+          "documents_examined": 1,
+          "keys_examined": 1,
+          "n_returned": 1,
+          "docs_per_result": 1.0,
+          "server_execution_time_ms": 0,
+          "pipeline_time_estimate_ms": null
+        },
+        {
+          "winning_plan": [
+            {
+              "stage": "LIMIT"
+            },
+            {
+              "stage": "PROJECTION_SIMPLE"
+            },
+            {
+              "stage": "FETCH"
+            },
+            {
+              "stage": "IXSCAN",
+              "indexName": "listing_id_unique"
+            }
+          ],
+          "pipeline_stages": [],
+          "documents_examined": 1,
+          "keys_examined": 1,
+          "n_returned": 1,
+          "docs_per_result": 1.0,
+          "server_execution_time_ms": 0,
+          "pipeline_time_estimate_ms": null
+        }
+      ]
+    }
+  }
+}

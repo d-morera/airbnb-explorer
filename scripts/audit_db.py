@@ -8,6 +8,7 @@ from pymongo.errors import PyMongoError
 
 from app.config import ConfigurationError, MongoSettings
 from app.db import LISTINGS, DatabaseUnavailable, Mongo
+from app.favorites import LISTING_ID_PATTERN
 
 
 FIELDS = (
@@ -174,7 +175,7 @@ def consistency(collection):
             ]},
             "invalid_id": {"$cond": [
                 {"$eq": [{"$type": "$_id"}, "string"]},
-                {"$not": [{"$regexMatch": {"input": "$_id", "regex": r"^\S+$"}}]},
+                {"$not": [{"$regexMatch": {"input": "$_id", "regex": LISTING_ID_PATTERN}}]},
                 True,
             ]},
             "non_string_amenities": {"$cond": [

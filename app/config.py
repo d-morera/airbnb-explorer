@@ -57,13 +57,12 @@ class MongoSettings:
                 ["/usr/bin/security", "find-generic-password",
                  "-a", self.username, "-s", "Airbnb Explorer MongoDB Atlas", "-w"],
                 capture_output=True,
-                text=True,
                 timeout=15,
                 check=False,
             )
+            password = result.stdout.removesuffix(b"\n").decode("utf-8")
         except (OSError, subprocess.SubprocessError, UnicodeError):
             raise ConfigurationError("No se pudo leer la credencial privada del Llavero.") from None
-        password = result.stdout.removesuffix("\n")
         if result.returncode or not password:
             raise ConfigurationError("La credencial privada del proyecto no está disponible.")
         return password

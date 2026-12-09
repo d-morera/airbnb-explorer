@@ -1,15 +1,19 @@
 """Persistence contract and non-destructive initialization for favorites."""
 
+import re
 from datetime import datetime, timezone
 
 from pymongo import ASCENDING
-from pymongo.errors import CollectionInvalid, OperationFailure
+from pymongo.errors import CollectionInvalid, OperationFailure, PyMongoError
 
-from app.db import FAVORITES, LISTINGS
+from app.db import FAVORITES, LISTINGS, DatabaseUnavailable
 
 
 NOTES_LIMIT = 1000
 UNIQUE_INDEX = "listing_id_unique"
+# Python also treats ASCII information separators as whitespace.
+LISTING_ID_BODY = r"[^\s\x1c-\x1f]+"
+LISTING_ID_PATTERN = rf"(*UCP)\A{LISTING_ID_BODY}\z"
 VALIDATOR = {
     "$jsonSchema": {
         "bsonType": "object",
@@ -17,7 +21,7 @@ VALIDATOR = {
         "additionalProperties": False,
         "properties": {
             "_id": {"bsonType": "objectId"},
-            "listing_id": {"bsonType": "string", "minLength": 1, "pattern": r"^\S+$"},
+            "listing_id": {"bsonType": "string", "minLength": 1, "pattern": LISTING_ID_PATTERN},
             "notes": {"bsonType": "string", "maxLength": NOTES_LIMIT},
             "created_at": {"bsonType": "date"},
             "updated_at": {"bsonType": "date"},
@@ -30,9 +34,28 @@ class InitializationError(RuntimeError):
     """Schema or index differs from the expected contract."""
 
 
-def favorite_document(listing_id: str, notes: str = "") -> dict:
-    if not isinstance(listing_id, str) or not listing_id or any(c.isspace() for c in listing_id):
+def validate_listing_id(listing_id: str) -> None:
+    if not isinstance(listing_id, str) or re.fullmatch(LISTING_ID_BODY, listing_id) is None:
         raise ValueError("El identificador del alojamiento debe ser una cadena sin espacios.")
+
+
+class ListingNotFound(LookupError):
+    """No listing matches the validated reference."""
+
+
+def require_listing(database, listing_id: str) -> None:
+    """Check that the reference exists without reading the full listing."""
+    validate_listing_id(listing_id)
+    try:
+        listing = database[LISTINGS].find_one({"_id": listing_id}, {"_id": 1})
+    except PyMongoError:
+        raise DatabaseUnavailable("No se pudo verificar el alojamiento en MongoDB.") from None
+    if listing is None:
+        raise ListingNotFound("El alojamiento indicado no existe.")
+
+
+def favorite_document(listing_id: str, notes: str = "") -> dict:
+    validate_listing_id(listing_id)
     if not isinstance(notes, str) or len(notes.strip()) > NOTES_LIMIT:
         raise ValueError("La anotación debe ser texto de hasta 1000 caracteres.")
     now = datetime.now(timezone.utc)
