@@ -55,11 +55,46 @@ def requested_page():
     return listings.bounded_int(int(request.args.get("page", 1)), 1, 2**31 - 1)
 
 
+def _url_with_args(args):
+    base = url_for(request.endpoint, **request.view_args)
+    return base + "?" + urlencode(list(args.items(multi=True))) if args else base
+
+
 def page_url(page):
     args = request.args.copy()
     args["page"] = str(page)
-    base = url_for(request.endpoint, **request.view_args)
-    return base + "?" + urlencode(list(args.items(multi=True))) if args else base
+    return _url_with_args(args)
+
+
+def active_filters():
+    tags = []
+    fields = {
+        "text": "Búsqueda", "country": "País", "market": "Mercado",
+        "property_type": "Propiedad", "room_type": "Habitación", "min_capacity": "Personas",
+        "min_bedrooms": "Dormitorios", "min_beds": "Camas", "min_bathrooms": "Baños",
+        "min_rating": "Puntuación mín.", "min_price": "Precio mín.", "max_price": "Precio máx.",
+        "stored_review_since": "Reseñas desde", "amenities": "Servicio",
+    }
+    for key, label in fields.items():
+        values = request.args.getlist(key) if key == "amenities" else [request.args.get(key)]
+        for value in dict.fromkeys(values):
+            if not value:
+                continue
+            args = request.args.copy()
+            args.pop("page", None)
+            args.poplist(key)
+            if key == "amenities":
+                args.setlist(key, [item for item in values if item != value])
+            if key == "country":
+                args.pop("market", None)
+            if key in {"country", "market"}:
+                args.pop("min_price", None)
+                args.pop("max_price", None)
+                if args.get("sort") in {"price_asc", "price_desc"}:
+                    args.pop("sort", None)
+            display = COUNTRY_NAMES.get(value, value) if key == "country" else value
+            tags.append((f"{label}: {display}", _url_with_args(args)))
+    return tags
 
 
 def csrf_token():
@@ -142,10 +177,10 @@ def explore():
         else:
             result = listings.search_listings(db, filters, sort=sort, page=page, page_size=PAGE_SIZE)
     except (ValueError, OverflowError):
-        return render_template("explore.html", options=options or listings.filter_options(db), sorts=SORTS, result=None, nearby=nearby,
+        return render_template("explore.html", options=options or listings.filter_options(db), sorts=SORTS, result=None, nearby=nearby, filters_active=active_filters(),
                                error="Revisa los filtros. Para usar precios elige país y mercado. "
                                      "Para buscar cerca, indica coordenadas y radio válidos."), 400
-    return render_template("explore.html", options=options, sorts=SORTS, result=result, nearby=nearby,
+    return render_template("explore.html", options=options, sorts=SORTS, result=result, nearby=nearby, filters_active=active_filters(),
                            pages=ceil(result["total"] / result["page_size"]))
 
 
@@ -184,13 +219,16 @@ def _label(row):
 
 def chart_data(report):
     charts = []
-    for key, title, metric in (
-        ("markets", "Alojamientos por mercado", "count"), ("property_types", "Tipos de propiedad", "count"),
-        ("room_types", "Tipos de habitación", "count"), ("amenities", "Servicios más frecuentes", "count"),
-        ("ratings", "Distribución de puntuaciones", "count"), ("prices", "Distribución de precios históricos", "count"),
-        ("market_comparisons", "Capacidad media por mercado", "average_capacity"),
-        ("market_comparisons", "Puntuación media por mercado", "average_rating"),
-        ("property_prices", "Precio histórico medio por tipo de propiedad", "average_price"),
+    for key, title, metric, group in (
+        ("markets", "Alojamientos por mercado", "count", "distributions"),
+        ("property_types", "Tipos de propiedad", "count", "distributions"),
+        ("room_types", "Tipos de habitación", "count", "distributions"),
+        ("amenities", "Servicios más frecuentes", "count", "distributions"),
+        ("ratings", "Distribución de puntuaciones", "count", "distributions"),
+        ("prices", "Distribución de precios históricos", "count", "distributions"),
+        ("market_comparisons", "Capacidad media por mercado", "average_capacity", "comparisons"),
+        ("market_comparisons", "Puntuación media por mercado", "average_rating", "comparisons"),
+        ("property_prices", "Precio histórico medio por tipo de propiedad", "average_price", "comparisons"),
     ):
         if key not in report:
             continue
@@ -203,11 +241,24 @@ def chart_data(report):
             names = {"0": "[0, 50)", "50": "[50, 100)", "100": "[100, 200)",
                      "200": "[200, 500)", "outside": "Fuera de esos tramos"}
             labels = [names.get(label, label) for label in labels]
-        exact = [row[metric] for row in rows]
+        values = [row[metric] for row in rows]
         unit = {"average_capacity": "Personas", "average_rating": "Puntos / 100",
                 "average_price": "Unidad histórica sin verificar"}.get(metric, "Alojamientos")
-        charts.append({"title": title, "labels": labels, "unit": unit,
-                       "values": [float(x.to_decimal()) if isinstance(x, Decimal128) else x for x in exact]})
+        denominator = "rated_count" if metric == "average_rating" else None
+        charts.append({
+            "title": title, "unit": unit, "group": group,
+            "denominator": "Valorados" if denominator else None,
+            "table": [{
+                "label": label,
+                "value": decimal_text(value) if isinstance(value, Decimal128) else value,
+                "sample": row.get(denominator) if denominator else None,
+            } for label, value, row in zip(labels, values, rows)],
+            "plot": {
+                "labels": labels, "unit": unit, "metric": metric,
+                "vertical": key == "ratings",
+                "values": [float(x.to_decimal()) if isinstance(x, Decimal128) else x for x in values],
+            },
+        })
     return charts
 
 

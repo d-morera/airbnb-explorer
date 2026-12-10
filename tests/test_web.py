@@ -71,3 +71,41 @@ def test_market_renders_zero_lower_bound(client):
         response = client.get("/mercado")
     assert response.status_code == 200
     assert "0–59" in response.get_data(as_text=True)
+
+
+def test_market_table_keeps_exact_decimal_while_chart_uses_number(client):
+    from bson import Decimal128
+    from app.web import chart_data
+
+    precise = "67.12345678901234567890123456789012"
+    report = dict(summary=dict(count=1, average_capacity=2, average_rating=40, rated_count=1),
+                  price_scope=None, property_prices=[{"_id": "Apartment", "average_price": Decimal128(precise)}])
+    chart = chart_data(report)[0]
+    assert chart["table"][0]["value"] == precise
+    assert chart["plot"]["values"] == [float(precise)]
+    with patch("app.listings.filter_options", return_value={"countries": [], "markets": []}), patch(
+        "app.market.analyze_market", return_value=report,
+    ):
+        response = client.get("/mercado")
+    assert response.status_code == 200
+    assert f"<td>{precise}</td>" in response.get_data(as_text=True)
+
+
+def test_options_keep_exact_values_in_markup_and_filter_call(client):
+    from urllib.parse import urlencode
+
+    value = " Demo  market "
+    filters = {key: value for key in ("market", "property_type", "room_type", "amenities")}
+    options = dict(countries=["ES"], markets=[value], property_types=[value],
+                   room_types=[value], amenities=[value])
+    result = dict(items=[], total=0, page=1, page_size=12)
+    with patch("app.listings.filter_options", return_value=options), patch(
+        "app.listings.search_listings", return_value=result,
+    ) as search:
+        response = client.get("/?" + urlencode(filters))
+        assert client.get("/opciones/mercados?country=ES").json == [value]
+    assert response.status_code == 200
+    assert response.get_data(as_text=True).count(f'<option value="{value}" selected>') == 4
+    parsed = search.call_args.args[1]
+    assert (parsed.market, parsed.property_type, parsed.room_type, parsed.amenities) == (
+        value, value, value, (value,))

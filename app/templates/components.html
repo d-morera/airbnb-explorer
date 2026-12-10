@@ -7,7 +7,7 @@
 <label>Mercado
 <select name="market" data-market>
 <option value="">Todos los mercados</option>
-{% for item in options.markets %}<option {% if request.args.get('market') == item %}selected{% endif %}>{{ item }}</option>{% endfor %}
+{% for item in options.markets %}<option value="{{ item }}" {% if request.args.get('market') == item %}selected{% endif %}>{{ item }}</option>{% endfor %}
 </select></label>
 {% endmacro %}
 
@@ -23,7 +23,7 @@
 
 {% macro photo(url, name, cls='') %}
 <figure class="photo {{ cls }}">
-  <div class="photo-placeholder" aria-hidden="true"><span>⌂</span> Foto no disponible</div>
+  <div class="photo-placeholder"><span aria-hidden="true">▧</span> Foto no disponible</div>
   {% if url %}<img data-photo src="{{ url }}" alt="{{ name }}" loading="lazy" referrerpolicy="no-referrer">{% endif %}
 </figure>
 {% endmacro %}
@@ -45,15 +45,20 @@
     {{ photo(photo_url(row), name) }}
   </a>
   <div class="card-info">
+    <div class="card-overline">
     <p class="place">{{ address.get('market') or 'Sin mercado' }} · {{ country_name(address.get('country_code')) or 'Sin país' }}</p>
+    <span class="score">{% if rating is not none %}★ {{ rating }}/100{% else %}Sin valoración{% endif %}</span>
+    </div>
     <h3><a href="{{ url_for('ui.detail', listing_id=row._id) }}">{{ name }}</a></h3>
     <p class="meta">{{ row.get('room_type') or row.get('property_type') or 'Tipo sin dato' }}{% if row.get('accommodates') is not none %} · {{ row.accommodates }} personas{% endif %}</p>
     <div class="card-stats">
       <span><strong>{{ price_text(row.get('price')) }}</strong>{% if row.get('price') is not none %}<small>importe histórico</small>{% endif %}</span>
-      <span class="score">{% if rating is not none %}★ {{ rating }}/100{% else %}Sin valoración{% endif %}</span>
     </div>
     {% if row.distance_m is defined %}<p class="distance">{{ row.distance_m|round|int }} m desde el punto elegido</p>{% endif %}
-    {% if save %}{{ favorite_button(row._id, 'guardar', '♡ Guardar') }}{% endif %}
+    <div class="card-actions">
+      <a class="detail-link" href="{{ url_for('ui.detail', listing_id=row._id) }}" aria-label="Ver detalle de {{ name }}">Ver detalle <span aria-hidden="true">↗</span></a>
+      {% if save %}{{ favorite_button(row._id, 'guardar', '♡ Guardar') }}{% endif %}
+    </div>
   </div>
 </article>
 {% endmacro %}

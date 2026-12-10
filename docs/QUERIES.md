@@ -129,6 +129,8 @@ La proyección completa de la tarjeta implica `FETCH` incluso en una consulta de
 | Análisis de mercado → Aplicar filtros | `analyze_market` | Q-05 usa `$facet`. Los agregados se muestran como indicadores, gráficos y tablas. |
 | Explorador o ficha → Guardar; Mis alojamientos → Ver, editar o retirar | `save_favorite`, `list_favorites`, `update_favorite`, `delete_favorite` | Q-06 verifica la referencia, usa el índice único para altas y hace `$lookup` antes de mostrar la tarjeta. Los formularios de escritura requieren POST y token de sesión. |
 
+Los filtros activos del explorador conservan las etiquetas de origen. Se pueden retirar de uno en uno. Las tablas de precios conservan el Decimal128 como texto exacto. Los gráficos usan valores numéricos aproximados y sus tablas mantienen los denominadores de las puntuaciones por mercado.
+
 Para la defensa, los escenarios 1 a 6 se pueden mostrar en estas pantallas. Usa los parámetros de las filas de demostración. En el escenario 3, abre una ficha que indique reseñas almacenadas. En el escenario 6, guarda un alojamiento, anota, recarga y elimina el registro de demostración. El escenario 7 usa `scripts.explain_queries` para emplear la misma proyección que la aplicación y mostrar documentos y claves examinados.
 
 ## Demostración sobre Atlas

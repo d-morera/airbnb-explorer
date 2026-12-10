@@ -4,36 +4,39 @@
 {% set address = listing.get('address') or {} %}
 {% set host = listing.get('host') or {} %}
 {% set scores = listing.get('review_scores') or {} %}
+{% set rating = scores.get('review_scores_rating') %}
+{% set has_coordinates = coordinates and coordinates|length == 2 %}
+{% if has_coordinates %}{% set nearby_url = url_for('ui.explore', longitude=coordinates[0], latitude=coordinates[1], radius=3, mode='nearby') %}{% endif %}
 {% block title %}{{ name }}{% endblock %}
 {% block libraries %}{% if coordinates %}{% include "map_libraries.html" %}{% endif %}{% endblock %}
 {% block content %}
-<div class="page-top"><a class="back" href="{{ url_for('ui.explore') }}">← Explorador</a><p class="eyebrow">{{ address.get('market') or 'Sin mercado' }} · {{ address.get('country') or country_name(address.get('country_code')) or 'Sin país' }}</p>
-  <h1>{{ name }}</h1><p class="meta">{{ listing.get('property_type') or 'Tipo sin dato' }} · {{ listing.get('room_type') or 'Habitación sin dato' }}</p>
+<div class="page-top detail-top"><a class="back" href="{{ url_for('ui.explore') }}">← Explorador</a><p class="eyebrow">{{ address.get('market') or 'Sin mercado' }} · {{ country_name(address.get('country_code')) or address.get('country') or 'Sin país' }}</p>
+  <h1>{{ name }}</h1><p class="meta">{{ listing.get('property_type') or 'Tipo sin dato' }} · {{ listing.get('room_type') or 'Habitación sin dato' }}
+  {% if rating is not none %}<a class="rating-link" href="#resenas">★ {{ rating }}/100</a>{% endif %}</p>
 </div>
+<div class="detail-grid"><article class="detail-body">
 <div class="gallery">
   {% if listing.photo_urls %}{% for url in listing.photo_urls %}{{ photo(url, name, 'gallery-photo') }}{% endfor %}
   {% else %}{{ photo(none, name, 'gallery-photo') }}{% endif %}
 </div>
-<div class="detail-grid">
-  <article class="detail-body">
-    <section><h2>Sobre el alojamiento</h2><p class="prose">{{ listing.get('description') or listing.get('summary') or 'La muestra no contiene una descripción.' }}</p>
-      <dl class="specs">
+<section><h2>Sobre el alojamiento</h2>
+      <dl class="specs feature-stats">
       {% for key, label in [('accommodates','Personas'),('bedrooms','Dormitorios'),('beds','Camas'),('bathrooms','Baños')] %}
         <div><dt>{{ label }}</dt><dd>{% if listing.get(key) is not none %}{{ listing.get(key) }}{% else %}Sin dato{% endif %}</dd></div>
       {% endfor %}
       </dl>
+      <p class="prose">{{ listing.get('description') or listing.get('summary') or 'La muestra no contiene una descripción.' }}</p>
     </section>
-    <section><h2>Servicios</h2>{% if listing.get('amenities') %}<ul class="pills">{% for item in listing.amenities if item %}<li>{{ item }}</li>{% endfor %}</ul>{% else %}<p>Sin servicios registrados.</p>{% endif %}</section>
-    <section><h2>Anfitrión</h2>
+    <section><h2>Servicios</h2>{% if listing.get('amenities') %}<ul class="pills">{% for item in listing.amenities if item %}<li><span aria-hidden="true">✓</span> {{ item }}</li>{% endfor %}</ul>{% else %}<p>Sin servicios registrados.</p>{% endif %}</section>
+    <section class="host-section"><h2>Anfitrión</h2>
       {% if host.get('host_name') %}<p><strong>{{ host.host_name }}</strong>{% if host.get('host_is_superhost') %} · Superanfitrión en la muestra{% endif %}</p>{% endif %}
       {% if host.get('host_response_rate') is not none %}<p>Tasa de respuesta histórica: {{ host.host_response_rate }} %</p>{% endif %}
       {% if host.get('host_about') %}<p class="prose">{{ host.host_about }}</p>{% elif not host.get('host_name') %}<p>Sin información del anfitrión.</p>{% endif %}
     </section>
     <section><h2>Ubicación</h2><p>{{ address.get('street') or address.get('suburb') or address.get('market') or 'Sin dirección en la muestra' }}</p>
-      {% if coordinates and coordinates|length == 2 %}
+      {% if has_coordinates %}
         <div class="detail-map" data-map="detail" data-lat="{{ coordinates[1] }}" data-lng="{{ coordinates[0] }}" aria-label="Mapa del alojamiento"><span>Ubicación registrada en la muestra.</span></div>
         <p class="meta">Lat. {{ '%.5f'|format(coordinates[1]) }} · Long. {{ '%.5f'|format(coordinates[0]) }}</p>
-        <a class="button secondary" href="{{ url_for('ui.explore', longitude=coordinates[0], latitude=coordinates[1], radius=3, mode='nearby') }}">Explorar cerca de este alojamiento →</a>
       {% else %}<p>Sin coordenadas registradas.</p>{% endif %}
     </section>
     <section id="resenas"><h2>Reseñas y puntuaciones</h2>
@@ -47,10 +50,11 @@
       {{ pagination(page, pages, 'Páginas de reseñas') }}
     </section>
   </article>
-  <aside class="summary-panel"><p class="eyebrow">Muestra de 2019</p><h2>{{ price_text(listing.get('price')) }}</h2>
-    <p>Precio histórico · unidad sin verificar</p>
+  <aside class="summary-panel"><p class="eyebrow">Precio histórico · 2019</p><h2>{{ price_text(listing.get('price')) }}</h2>
+    <p>Unidad histórica sin verificar</p>
     {% if listing.is_favorite %}<p class="score">♥ En mis alojamientos</p>{{ favorite_button(listing._id, 'eliminar', 'Retirar de favoritos') }}
     {% else %}{{ favorite_button(listing._id, 'guardar', '♡ Guardar alojamiento', 'primary') }}{% endif %}
+    {% if has_coordinates %}<a class="button secondary" href="{{ nearby_url }}">Explorar cerca de este alojamiento →</a>{% endif %}
   </aside>
 </div>
 {% endblock %}
