@@ -21,7 +21,7 @@ def test_filter_values_are_literals_and_use_native_types():
     assert query["review_scores.review_scores_rating"] == {"$gte": 0}
     assert query["amenities"] == {"$all": ["Wifi", "Kitchen"]}
     assert query["reviews"] == {"$elemMatch": {"date": {"$gte": date}}}
-    assert listing_sort("price_desc", query) == [("price", -1), ("_id", -1)]
+    assert listing_sort("price_desc") == [("price", -1), ("_id", -1)]
 
 
 @pytest.mark.parametrize("filters", [
@@ -36,11 +36,11 @@ def test_invalid_filters_are_rejected(filters):
         listing_filter(filters)
 
 
-def test_sorting_and_analytics_require_scope_for_prices():
-    with pytest.raises(ValueError):
-        listing_sort("price_asc", {"address.country_code": "ES"})
-    assert listing_sort("rating", {})[-1] == ("_id", 1)
-    assert listing_sort("reviews", {})[-1] == ("_id", 1)
+def test_price_sorting_keeps_its_tie_break_and_analytics_require_scope():
+    assert listing_sort("price_asc") == [("price", 1), ("_id", 1)]
+    assert listing_sort("price_desc") == [("price", -1), ("_id", -1)]
+    assert listing_sort("rating")[-1] == ("_id", 1)
+    assert listing_sort("reviews")[-1] == ("_id", 1)
     unscoped = market_pipeline({})[-1]["$facet"]
     scoped = market_pipeline({"address.country_code": "ES", "address.market": "Barcelona"})[-1]["$facet"]
     assert "prices" not in unscoped and "property_prices" not in unscoped

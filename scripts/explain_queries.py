@@ -13,6 +13,19 @@ from app.listings import (
 from scripts.explain_db import experiments, find, summarize_explain
 
 
+def price_order_plans(database):
+    """Measure historical amount sorting globally and for one country."""
+    commands = {
+        "price_global": find(LISTINGS, {}, projection=CARD_FIELDS,
+                             sort=dict(listing_sort("price_asc")), limit=12),
+        "price_country": find(LISTINGS, listing_filter(ListingFilters(country="ES")), projection=CARD_FIELDS,
+                              sort=dict(listing_sort("price_desc")), limit=12),
+    }
+    return {key: summarize_explain(database.command(
+        "explain", command, verbosity="executionStats",
+    )) for key, command in commands.items()}
+
+
 def report(database):
     """Reuse MAI-01's workload to compare its projections with the real queries."""
     previous = experiments(database)
@@ -30,7 +43,7 @@ def report(database):
     commands = {
         "multi_field": find(LISTINGS, multi, projection=CARD_FIELDS, sort={"_id": 1}, limit=25),
         "price_cards": find(LISTINGS, nominal, projection=CARD_FIELDS,
-                            sort=dict(listing_sort("price_asc", nominal)), limit=25),
+                            sort=dict(listing_sort("price_asc")), limit=25),
         "nearby": {"aggregate": LISTINGS, "cursor": {},
                    "pipeline": nearby_pipeline(*center, 15, ListingFilters(), 25)},
         "detail": {"aggregate": LISTINGS, "cursor": {}, "pipeline": detail_pipeline(listing_id, 1, 10)},
@@ -38,7 +51,7 @@ def report(database):
     }
     return {key: summarize_explain(database.command(
         "explain", command, verbosity="executionStats",
-    )) for key, command in commands.items()}
+    )) for key, command in commands.items()} | price_order_plans(database)
 
 
 def main():
