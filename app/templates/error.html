@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block title %}{{ status }}{% endblock %}
+{% block content %}
+<section class="empty standalone"><h1>{{ 'Alojamiento no disponible' if status == 404 else 'No se pudo completar la solicitud' }}</h1><p>{{ message }}</p><a class="button primary" href="{{ url_for('ui.explore') }}">Volver al explorador</a></section>
+{% endblock %}

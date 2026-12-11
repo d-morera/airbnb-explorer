@@ -1,0 +1,64 @@
+{% macro country_market(options) %}
+<label>País
+<select name="country" data-country>
+<option value="">Todos los países</option>
+{% for code in options.countries %}<option value="{{ code }}" {% if request.args.get('country') == code %}selected{% endif %}>{{ country_name(code) }}</option>{% endfor %}
+</select></label>
+<label>Mercado
+<select name="market" data-market>
+<option value="">Todos los mercados</option>
+{% for item in options.markets %}<option value="{{ item }}" {% if request.args.get('market') == item %}selected{% endif %}>{{ item }}</option>{% endfor %}
+</select></label>
+{% endmacro %}
+
+{% macro pagination(page, pages, label) %}
+{% if pages > 1 %}
+<nav class="pagination-ui" aria-label="{{ label }}">
+  {% if page > 1 %}<a class="button secondary" href="{{ page_url([page - 1, pages]|min) }}">← Anterior</a>{% endif %}
+  <span>Página {{ page }} de {{ pages }}</span>
+  {% if page < pages %}<a class="button secondary" href="{{ page_url(page + 1) }}">Siguiente →</a>{% endif %}
+</nav>
+{% endif %}
+{% endmacro %}
+
+{% macro photo(url, name, cls='') %}
+<figure class="photo {{ cls }}">
+  <div class="photo-placeholder"><span aria-hidden="true">▧</span> Foto no disponible</div>
+  {% if url %}<img data-photo src="{{ url }}" alt="{{ name }}" loading="lazy" referrerpolicy="no-referrer">{% endif %}
+</figure>
+{% endmacro %}
+
+{% macro favorite_button(id, action, label, cls='secondary') %}
+<form method="post" action="{{ url_for('ui.favorite_action', listing_id=id, action=action) }}" {% if action == 'eliminar' %}data-confirm="¿Retirar este alojamiento de tus favoritos?"{% endif %}>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="return_to" value="{{ request.full_path }}">
+  <button class="button {{ cls }}" type="submit">{{ label }}</button>
+</form>
+{% endmacro %}
+
+{% macro tile(row, save=true) %}
+{% set address = row.get('address') or {} %}
+{% set rating = (row.get('review_scores') or {}).get('review_scores_rating') %}
+{% set name = row.get('name') or 'Alojamiento sin nombre' %}
+<article class="listing-card">
+  <a class="card-photo-link" href="{{ url_for('ui.detail', listing_id=row._id) }}" aria-label="Ver ficha de {{ name }}">
+    {{ photo(photo_url(row), name) }}
+  </a>
+  <div class="card-info">
+    <div class="card-overline">
+    <p class="place">{{ address.get('market') or 'Sin mercado' }} · {{ country_name(address.get('country_code')) or 'Sin país' }}</p>
+    <span class="score">{% if rating is not none %}★ {{ rating }}/100{% else %}Sin valoración{% endif %}</span>
+    </div>
+    <h3><a href="{{ url_for('ui.detail', listing_id=row._id) }}">{{ name }}</a></h3>
+    <p class="meta">{{ row.get('room_type') or row.get('property_type') or 'Tipo sin dato' }}{% if row.get('accommodates') is not none %} · {{ row.accommodates }} personas{% endif %}</p>
+    <div class="card-stats">
+      <span><strong>{{ price_text(row.get('price')) }}</strong>{% if row.get('price') is not none %}<small>importe histórico</small>{% endif %}</span>
+    </div>
+    {% if row.distance_m is defined %}<p class="distance">{{ row.distance_m|round|int }} m desde el punto elegido</p>{% endif %}
+    <div class="card-actions">
+      <a class="detail-link" href="{{ url_for('ui.detail', listing_id=row._id) }}" aria-label="Ver detalle de {{ name }}">Ver detalle <span aria-hidden="true">↗</span></a>
+      {% if save %}{{ favorite_button(row._id, 'guardar', '♡ Guardar') }}{% endif %}
+    </div>
+  </div>
+</article>
+{% endmacro %}
