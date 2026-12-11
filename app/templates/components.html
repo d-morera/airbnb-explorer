@@ -1,3 +1,7 @@
+{% macro icon(name, cls='') -%}
+<svg class="icon {{ cls }}" aria-hidden="true" focusable="false"><use href="{{ url_for('static', filename='icons.svg') }}#{{ name }}"></use></svg>
+{%- endmacro %}
+
 {% macro country_market(options) %}
 <label>País
 <select name="country" data-country>
@@ -14,25 +18,27 @@
 {% macro pagination(page, pages, label) %}
 {% if pages > 1 %}
 <nav class="pagination-ui" aria-label="{{ label }}">
-  {% if page > 1 %}<a class="button secondary" href="{{ page_url([page - 1, pages]|min) }}">← Anterior</a>{% endif %}
+  {% if page > 1 %}<a class="button secondary" href="{{ page_url([page - 1, pages]|min) }}">{{ icon('back') }} Anterior</a>{% endif %}
   <span>Página {{ page }} de {{ pages }}</span>
-  {% if page < pages %}<a class="button secondary" href="{{ page_url(page + 1) }}">Siguiente →</a>{% endif %}
+  {% if page < pages %}<a class="button secondary" href="{{ page_url(page + 1) }}">Siguiente {{ icon('arrow') }}</a>{% endif %}
 </nav>
 {% endif %}
 {% endmacro %}
 
 {% macro photo(url, name, cls='') %}
 <figure class="photo {{ cls }}">
-  <div class="photo-placeholder"><span aria-hidden="true">▧</span> Foto no disponible</div>
+  <div class="photo-placeholder">{{ icon('image') }} Foto no disponible</div>
   {% if url %}<img data-photo src="{{ url }}" alt="{{ name }}" loading="lazy" referrerpolicy="no-referrer">{% endif %}
 </figure>
 {% endmacro %}
 
-{% macro favorite_button(id, action, label, cls='secondary') %}
+{% macro favorite_button(id, action, label, cls='secondary', compact=false) %}
 <form method="post" action="{{ url_for('ui.favorite_action', listing_id=id, action=action) }}" {% if action == 'eliminar' %}data-confirm="¿Retirar este alojamiento de tus favoritos?"{% endif %}>
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <input type="hidden" name="return_to" value="{{ request.full_path }}">
-  <button class="button {{ cls }}" type="submit">{{ label }}</button>
+  <button class="button {{ cls }}" type="submit" {% if compact %}title="{{ label }}"{% endif %}>
+    {{ icon('trash' if action == 'eliminar' else 'heart') }} <span{% if compact %} class="visually-hidden"{% endif %}>{{ label }}</span>
+  </button>
 </form>
 {% endmacro %}
 
@@ -41,23 +47,32 @@
 {% set rating = (row.get('review_scores') or {}).get('review_scores_rating') %}
 {% set name = row.get('name') or 'Alojamiento sin nombre' %}
 <article class="listing-card">
-  <a class="card-photo-link" href="{{ url_for('ui.detail', listing_id=row._id) }}" aria-label="Ver ficha de {{ name }}">
-    {{ photo(photo_url(row), name) }}
-  </a>
+  <div class="card-media">
+    <a class="card-photo-link" href="{{ url_for('ui.detail', listing_id=row._id) }}" aria-label="Ver ficha de {{ name }}">
+      {{ photo(photo_url(row), name) }}
+    </a>
+    {% if save %}
+    <div class="card-save">{{ favorite_button(row._id, 'guardar', 'Guardar ' ~ name ~ ' en favoritos', 'icon-button', true) }}</div>
+    {% else %}
+    <span class="card-save saved-indicator">{{ icon('heart') }} <span class="visually-hidden">En favoritos</span></span>
+    {% endif %}
+  </div>
   <div class="card-info">
     <div class="card-overline">
-    <p class="place">{{ address.get('market') or 'Sin mercado' }} · {{ country_name(address.get('country_code')) or 'Sin país' }}</p>
-    <span class="score">{% if rating is not none %}★ {{ rating }}/100{% else %}Sin valoración{% endif %}</span>
+      <p class="place">{{ icon('pin') }} {{ address.get('market') or 'Sin mercado' }} · {{ country_name(address.get('country_code')) or 'Sin país' }}</p>
+      {% if rating is not none %}<span class="score">{{ icon('star', 'star') }} {{ rating }}<small>/100</small></span>{% endif %}
     </div>
     <h3><a href="{{ url_for('ui.detail', listing_id=row._id) }}">{{ name }}</a></h3>
-    <p class="meta">{{ row.get('room_type') or row.get('property_type') or 'Tipo sin dato' }}{% if row.get('accommodates') is not none %} · {{ row.accommodates }} personas{% endif %}</p>
-    <div class="card-stats">
-      <span><strong>{{ price_text(row.get('price')) }}</strong>{% if row.get('price') is not none %}<small>importe histórico</small>{% endif %}</span>
-    </div>
-    {% if row.distance_m is defined %}<p class="distance">{{ row.distance_m|round|int }} m desde el punto elegido</p>{% endif %}
+    <p class="card-type">{{ row.get('room_type') or row.get('property_type') or 'Tipo sin dato' }}</p>
+    <ul class="card-facts" aria-label="Características">
+      {% for key, glyph, singular, plural in [('accommodates','users','persona','personas'),('bedrooms','door','dormitorio','dormitorios'),('beds','bed','cama','camas'),('number_of_reviews','chat','reseña','reseñas')] %}
+      {% if row.get(key) is not none %}<li>{{ icon(glyph) }} {{ row[key] }} {{ singular if row[key] == 1 else plural }}</li>{% endif %}
+      {% endfor %}
+    </ul>
+    {% if row.distance_m is defined %}<p class="distance">{{ icon('compass') }} {{ row.distance_m|round|int }} m desde el punto elegido</p>{% endif %}
     <div class="card-actions">
-      <a class="detail-link" href="{{ url_for('ui.detail', listing_id=row._id) }}" aria-label="Ver detalle de {{ name }}">Ver detalle <span aria-hidden="true">↗</span></a>
-      {% if save %}{{ favorite_button(row._id, 'guardar', '♡ Guardar') }}{% endif %}
+      <span class="card-price"><strong>{{ price_text(row.get('price')) }}</strong>{% if row.get('price') is not none %}<small>importe histórico</small>{% endif %}</span>
+      <a class="detail-link" href="{{ url_for('ui.detail', listing_id=row._id) }}" aria-label="Ver detalle de {{ name }}">Ver ficha {{ icon('arrow') }}</a>
     </div>
   </div>
 </article>

@@ -1,29 +1,30 @@
 {% extends "base.html" %}
-{% from "components.html" import country_market, tile, pagination with context %}
+{% from "components.html" import country_market, tile, pagination, icon with context %}
 {% block libraries %}{% include "map_libraries.html" %}{% endblock %}
 {% block content %}
 <section class="hero">
   <div class="hero-copy"><p class="eyebrow">Muestra histórica · 2019</p><h1>Explora alojamientos</h1>
-    <p>Encuentra alojamientos por destino, servicios o distancia.</p>
+    <p>Recorre la muestra histórica por destino, servicios y distancia.</p>
+    <a class="button hero-button" href="#resultados">{{ icon('compass') }} Ver alojamientos {{ icon('arrow') }}</a>
   </div>
 </section>
 <div class="explorer-layout">
   <aside class="explore-sidebar">
   <details class="filter-drawer" data-filter-drawer {% if error %}data-keep-open{% endif %} open>
-    <summary class="drawer-toggle"><strong>Filtros de búsqueda</strong><span>{{ filters_active|length }} activos</span></summary>
+    <summary class="drawer-toggle"><strong>{{ icon('filters') }} Filtros de búsqueda</strong><span>{{ filters_active|length }} activos</span></summary>
     <form method="get" action="{{ url_for('ui.explore') }}" data-markets-url="{{ url_for('ui.markets_options') }}">
-      <div class="split filter-heading"><h2>Filtros</h2><a href="{{ url_for('ui.explore') }}">Restablecer</a></div>
-      <fieldset class="filter-section"><legend>Destino</legend>
+      <div class="split filter-heading"><h2>{{ icon('filters') }} Filtros</h2><a href="{{ url_for('ui.explore') }}">Restablecer</a></div>
+      <fieldset class="filter-section"><legend>{{ icon('pin') }} Destino</legend>
       <label>Buscar alojamiento <input type="search" name="text" maxlength="200" value="{{ request.args.get('text','') }}" placeholder="Nombre o descripción"></label>
       {{ country_market(options) }}
       </fieldset>
-      <fieldset class="filter-section"><legend>Alojamiento</legend>
+      <fieldset class="filter-section"><legend>{{ icon('home') }} Alojamiento</legend>
       {% for key, title, values in [('property_type','Tipo de propiedad',options.property_types),('room_type','Tipo de habitación',options.room_types)] %}
       <label>{{ title }}<select name="{{ key }}"><option value="">Todos</option>{% for item in values %}<option value="{{ item }}" {% if request.args.get(key)==item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></label>
       {% endfor %}
       </fieldset>
       <details class="filter-group" {% if request.args.get('min_price') or request.args.get('max_price') or request.args.get('min_rating') or request.args.getlist('amenities') or request.args.get('stored_review_since') or request.args.get('min_capacity') or request.args.get('min_bedrooms') or request.args.get('min_beds') or request.args.get('min_bathrooms') %}open{% endif %}>
-        <summary>Características y servicios</summary>
+        <summary>{{ icon('check') }} Características y servicios</summary>
         <div class="filter-cols">
         {% for key, label, step, max_value in [('min_capacity','Personas','1',none),('min_bedrooms','Dormitorios','1',none),('min_beds','Camas','1',none),('min_bathrooms','Baños','any',none),('min_rating','Puntuación /100','1',100),('min_price','Precio mín.','any',none),('max_price','Precio máx.','any',none)] %}
         <label>{{ label }}<input type="number" min="0" {% if max_value %}max="{{ max_value }}"{% endif %} step="{{ step }}" name="{{ key }}" value="{{ request.args.get(key,'') }}"></label>
@@ -41,9 +42,9 @@
       <label>Ordenar resultados <select name="sort">
         {% for key, label in sorts.items() %}<option value="{{ key }}" {% if request.args.get('sort','id')==key %}selected{% endif %}>{{ label }}</option>{% endfor %}
       </select></label>
-      <button class="button primary wide search-submit" name="mode" value="search">Buscar alojamientos</button>
+      <button class="button primary wide search-submit" name="mode" value="search">{{ icon('search') }} Buscar alojamientos</button>
       <details class="filter-group geo-filters" {% if nearby or request.args.get('latitude') %}open{% endif %}>
-        <summary>Buscar por proximidad</summary>
+        <summary>{{ icon('compass') }} Buscar por proximidad</summary>
         <div class="coordinate-map" data-map="pick" aria-label="Mapa para marcar un punto"><span>Introduce las coordenadas o marca un punto en el mapa.</span></div>
         <div class="filter-cols">
           <label>Latitud<input data-latitude name="latitude" type="number" step="any" value="{{ request.args.get('latitude','') }}"></label>
@@ -55,15 +56,15 @@
     </form>
   </details>
   </aside>
-  <section class="results" aria-labelledby="results-title">
+  <section class="results" id="resultados" aria-labelledby="results-title">
     <div class="results-head"><div><h2 id="results-title">{{ 'Cerca del punto elegido' if nearby else 'Alojamientos' }}</h2>
       {% if result %}<p class="result-count"><strong>{{ "{:,}".format(result.total).replace(",", ".") }}</strong> {{ 'resultados mostrados · hasta 24 por distancia' if nearby else 'resultados' }}</p>{% endif %}
-    </div><span class="data-note">Precios en unidad histórica sin verificar</span></div>
+    </div><span class="data-note">{{ icon('coins') }} Precios en unidad histórica sin verificar</span></div>
     {% if filters_active %}<ul class="active-filters" aria-label="Filtros activos">
       {% for label, href in filters_active %}<li><a href="{{ href }}" aria-label="Quitar filtro {{ label }}">{{ label }} <span aria-hidden="true">×</span></a></li>{% endfor %}
     </ul>{% endif %}
     {% if error %}<p class="notice notice-error" role="alert">{{ error }}</p>
-    {% elif not result['items'] %}<div class="empty"><h3>No hay resultados en esta página</h3><p>Prueba con otros filtros o amplía el radio de búsqueda.</p><a class="button secondary" href="{{ url_for('ui.explore') }}">Restablecer búsqueda</a></div>
+    {% elif not result['items'] %}<div class="empty"><span class="empty-icon">{{ icon('search') }}</span><h3>No hay resultados en esta página</h3><p>Prueba con otros filtros o amplía el radio de búsqueda.</p><a class="button secondary" href="{{ url_for('ui.explore') }}">Restablecer búsqueda</a></div>
     {% else %}<div class="listing-grid">{% for row in result['items'] %}{{ tile(row) }}{% endfor %}</div>{% endif %}
     {% if result and not nearby %}{{ pagination(result.page, pages, 'Páginas de resultados') }}{% endif %}
   </section>

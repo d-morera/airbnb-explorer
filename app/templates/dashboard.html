@@ -1,10 +1,12 @@
 {% extends "base.html" %}
-{% from "components.html" import country_market with context %}
-{% macro chart_card(chart) %}
-<article class="chart-card" data-chart="{{ chart.plot|tojson|forceescape }}">
-  <header><h3>{{ chart.title }}</h3><p class="meta">{{ chart.unit }}</p></header>
+{% from "components.html" import country_market, icon with context %}
+{% macro chart_card(chart, index) %}
+{% set palette = [('pin','blue'),('home','violet'),('door','coral'),('check','green'),('star','gold'),('coins','coral')] %}
+{% set glyph, tone = palette[index % (palette|length)] %}
+<article class="chart-card tone-{{ tone }}" data-chart="{{ chart.plot|tojson|forceescape }}">
+  <header><span class="icon-badge">{{ icon(glyph) }}</span><div><h3>{{ chart.title }}</h3><p class="meta">{{ chart.unit }}</p></div></header>
   {% if chart.table %}
-  <div class="chart"><canvas role="img" aria-label="{{ chart.title }}. Los valores figuran en la tabla."></canvas></div>
+  <div class="chart-scroll"><div class="chart"><canvas role="img" aria-label="{{ chart.title }}. Los valores figuran en la tabla."></canvas></div></div>
   <details class="chart-table">
     <summary>Ver datos <span class="visually-hidden">de {{ chart.title }}</span></summary>
     <table class="table">
@@ -21,16 +23,16 @@
 {% block title %}Análisis de mercado{% endblock %}
 {% block libraries %}<script defer src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>{% endblock %}
 {% block content %}
-<header class="page-top dashboard-top">
-  <p class="eyebrow">Muestra histórica · 2019</p><h1>Análisis de mercado</h1>
+<header class="page-top section-banner dashboard-top">
+  <span class="banner-icon">{{ icon('chart') }}</span><p class="eyebrow">Muestra histórica · 2019</p><h1>Análisis de mercado</h1>
   <p>Compara alojamientos, valoraciones y servicios en los destinos de la muestra.</p>
 </header>
 <form class="filter-panel horizontal-form" method="get" data-markets-url="{{ url_for('ui.markets_options') }}">
-  {{ country_market(options) }}<button class="button primary">Aplicar filtros</button><a href="{{ url_for('ui.dashboard') }}">Restablecer</a>
+  {{ country_market(options) }}<button class="button primary">{{ icon('filters') }} Aplicar filtros</button><a href="{{ url_for('ui.dashboard') }}">Restablecer</a>
 </form>
 {% set summary = report.summary %}
 {% if not summary.count %}
-<div class="empty"><h2>Sin datos para esta selección</h2><p>Elige otro país o mercado para ver los indicadores.</p><a class="button secondary" href="{{ url_for('ui.dashboard') }}">Ver todos los mercados</a></div>
+<div class="empty"><span class="empty-icon">{{ icon('chart') }}</span><h2>Sin datos para esta selección</h2><p>Elige otro país o mercado para ver los indicadores.</p><a class="button secondary" href="{{ url_for('ui.dashboard') }}">Ver todos los mercados</a></div>
 {% else %}
 <section class="dashboard-section" aria-labelledby="market-summary">
   <div class="section-head"><h2 id="market-summary">Resumen del mercado</h2>
@@ -38,14 +40,14 @@
     {% if request.args.get('market') %} · {{ request.args.get('market') }}{% endif %}</p>
   </div>
   <dl class="metrics">
-    <div class="metric"><dt>Alojamientos</dt><dd>{{ summary.count }}</dd><small>En la selección actual</small></div>
-    <div class="metric"><dt>Capacidad media</dt><dd>{{ '%.2f'|format(summary.average_capacity) if summary.average_capacity is not none else 'Sin dato' }}</dd><small>Personas por alojamiento</small></div>
-    <div class="metric"><dt>Puntuación media</dt><dd>{{ '%.2f'|format(summary.average_rating) if summary.average_rating is not none else 'Sin valoración' }}</dd><small>Sobre 100 · {{ summary.rated_count }} valorados</small></div>
-    <div class="metric"><dt>Alojamientos valorados</dt><dd>{{ summary.rated_count }}</dd><small>De {{ summary.count }} en la selección</small></div>
+    <div class="metric tone-blue"><dt><span class="icon-badge">{{ icon('home') }}</span> Alojamientos</dt><dd>{{ "{:,}".format(summary.count).replace(",", ".") }}</dd><small>En la selección actual</small></div>
+    <div class="metric tone-violet"><dt><span class="icon-badge">{{ icon('users') }}</span> Capacidad media</dt><dd>{{ '%.2f'|format(summary.average_capacity) if summary.average_capacity is not none else 'Sin dato' }}</dd><small>Personas por alojamiento</small></div>
+    <div class="metric tone-gold"><dt><span class="icon-badge">{{ icon('star', 'star') }}</span> Puntuación media</dt><dd>{{ '%.2f'|format(summary.average_rating) if summary.average_rating is not none else 'Sin valoración' }}</dd><small>Sobre 100 · {{ summary.rated_count }} valorados</small></div>
+    <div class="metric tone-green"><dt><span class="icon-badge">{{ icon('check') }}</span> Alojamientos valorados</dt><dd>{{ summary.rated_count }}</dd><small>De {{ summary.count }} en la selección</small></div>
   </dl>
 </section>
 {% if report.price_scope %}
-<section class="price-summary"><h2>Precios históricos de {{ report.price_scope.market }}</h2>
+<section class="price-summary"><h2>{{ icon('coins') }} Precios históricos de {{ report.price_scope.market }}</h2>
 <p>Unidad sin verificar. La comparación se limita al mercado seleccionado.</p>
 <dl class="specs">{% for key, label in [('average_price','Media'),('min_price','Mínimo'),('max_price','Máximo')] %}
 <div><dt>{{ label }}</dt><dd>{{ price_text(summary.get(key)) }}</dd></div>{% endfor %}</dl></section>
@@ -58,7 +60,7 @@
   {% if section_charts %}
   <section class="dashboard-section" aria-labelledby="{{ group }}">
     <div class="section-head"><h2 id="{{ group }}">{{ name }}</h2><p>{{ subtitle }}</p></div>
-    <div class="chart-grid">{% for chart in section_charts %}{{ chart_card(chart) }}{% endfor %}</div>
+    <div class="chart-grid chart-grid-{{ group }}">{% for chart in section_charts %}{{ chart_card(chart, loop.index0) }}{% endfor %}</div>
   </section>
   {% endif %}
 {% endfor %}

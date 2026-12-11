@@ -74,7 +74,7 @@ document.querySelectorAll("[data-map]").forEach((node) => {
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
   }).addTo(map);
-  let marker = hasPoint ? L.circleMarker(center, {color: "#00665c", radius: 8}).addTo(map) : null;
+  let marker = hasPoint ? L.circleMarker(center, {color: "#245ba6", fillColor: "#3b82f6", fillOpacity: 0.75, radius: 8}).addTo(map) : null;
   if (!pick) return;
   const resizeMap = () => { if (details.open && drawer?.open) map.invalidateSize(); };
   details.addEventListener("toggle", resizeMap);
@@ -84,7 +84,7 @@ document.querySelectorAll("[data-map]").forEach((node) => {
     latitude.value = point.lat.toFixed(5);
     longitude.value = point.lng.toFixed(5);
     if (marker) marker.setLatLng(point);
-    else marker = L.circleMarker(point, {color: "#00665c", radius: 8}).addTo(map);
+    else marker = L.circleMarker(point, {color: "#245ba6", fillColor: "#3b82f6", fillOpacity: 0.75, radius: 8}).addTo(map);
   });
 });
 
@@ -103,17 +103,26 @@ document.querySelectorAll("[data-chart]").forEach((node) => {
   const canvas = node.querySelector("canvas");
   if (!canvas) return;
   if (!window.Chart) {
-    canvas.parentElement.hidden = true;
+    canvas.closest(".chart-scroll").hidden = true;
     node.querySelector("details").open = true;
     return;
   }
   const chart = JSON.parse(node.dataset.chart);
-  canvas.parentElement.style.height = (chart.vertical ? 235 : Math.max(133, 52 + chart.labels.length * 33)) + "px";
+  const appearance = getComputedStyle(node);
+  const color = appearance.getPropertyValue("--chart").trim() || "#3a73be";
+  const height = chart.vertical ? 222 : Math.max(124, 52 + chart.labels.length * 29);
+  canvas.parentElement.style.height = height + "px";
+  const scroll = canvas.closest(".chart-scroll");
+  if (height > scroll.clientHeight) {
+    scroll.tabIndex = 0;
+    scroll.setAttribute("role", "region");
+    scroll.setAttribute("aria-label", "Desplazar gráfico: " + node.querySelector("h3").textContent);
+  }
   const labelAxis = {
     ticks: {
       autoSkip: false,
       maxRotation: 0,
-      color: "#43554a",
+      color: "#34435d",
       callback(value) {
         const length = chart.vertical ? 13 : this.chart.width < 380 ? 17 : 26;
         return wrapLabel(this.getLabelForValue(value), length);
@@ -127,23 +136,25 @@ document.querySelectorAll("[data-chart]").forEach((node) => {
     ticks: {
       maxTicksLimit: 6,
       ...(chart.metric === "count" ? {precision: 0} : {}),
-      color: "#52635b",
+      color: "#526079",
     },
-    grid: {color: "#ecece4"},
+    grid: {color: "#e5eaf2"},
   };
   const number = new Intl.NumberFormat("es-ES", {maximumFractionDigits: 2});
   new Chart(canvas, {
     type: "bar",
     data: {labels: chart.labels, datasets: [{
-      label: chart.unit, data: chart.values, backgroundColor: chart.vertical ? "#97462e" : "#286451",
-      borderRadius: 4, maxBarThickness: chart.vertical ? 44 : 17,
+      label: chart.unit, data: chart.values, backgroundColor: color,
+      borderRadius: 6, maxBarThickness: chart.vertical ? 49 : 16,
     }]},
     options: {
       animation: false,
+      font: {family: appearance.fontFamily},
       indexAxis: chart.vertical ? "x" : "y", responsive: true, maintainAspectRatio: false,
       plugins: {
         legend: {display: false},
-        tooltip: {callbacks: {
+        tooltip: {backgroundColor: "#182438", padding: 11, displayColors: false, callbacks: {
+          title(items) { return chart.labels[items[0].dataIndex]; },
           label(context) {
             const value = context.raw;
             return value === null ? "Sin dato" : number.format(value) + " · " + chart.unit;

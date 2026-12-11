@@ -86,6 +86,25 @@ def test_detail_treats_review_content_as_text(client):
     assert b"&lt;script&gt;alert(1)&lt;/script&gt;" in response.data
 
 
+def test_detail_preserves_rating_scales_and_only_meters_in_range_scores(client):
+    listing = dict(
+        _id="123", name="Ejemplo de prueba", photo_urls=[], reviews=[], stored_review_count=0,
+        is_favorite=False, review_scores={
+            "review_scores_rating": 94, "review_scores_cleanliness": 8, "review_scores_accuracy": 11,
+        },
+    )
+    with patch("app.listings.get_listing", return_value=listing):
+        response = client.get("/alojamientos/123")
+
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert '94<small>/100</small>' in html
+    assert '8<small>/10</small>' in html
+    assert '11<small>/10</small>' in html
+    assert html.count('<meter ') == 1
+    assert 'max="10" value="8"' in html
+
+
 def test_market_renders_zero_lower_bound(client):
     report = dict(summary=dict(count=1, average_capacity=2, average_rating=40, rated_count=1),
                   price_scope=None, ratings=[{"_id": 0, "count": 1}])
