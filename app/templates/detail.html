@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "components.html" import favorite_button, photo, pagination, icon with context %}
+{% from "components.html" import favorite_button, photo, pagination, icon, amount with context %}
 {% set name = listing.get('name') or 'Alojamiento sin nombre' %}
 {% set address = listing.get('address') or {} %}
 {% set host = listing.get('host') or {} %}
@@ -24,7 +24,7 @@
       <p class="detail-type">{{ icon('home') }} {{ listing.get('property_type') or 'Tipo sin dato' }} · {{ listing.get('room_type') or 'Habitación sin dato' }}</p>
     </div>
     {% if rating is not none %}
-    <a class="rating-link" href="#resenas">{{ icon('star', 'star') }} <strong>{{ rating }}<small>/100</small></strong><span>Ver puntuaciones</span></a>
+    <a class="rating-link" href="#resenas">{{ icon('star', 'star') }} <strong>{{ number_es(rating) }}<small>/100</small></strong><span>Ver puntuaciones</span></a>
     {% endif %}
   </div>
 </header>
@@ -40,7 +40,7 @@
       <h2>Sobre el alojamiento</h2>
       <dl class="specs feature-stats">
       {% for key, label, glyph in [('accommodates','Personas','users'),('bedrooms','Dormitorios','door'),('beds','Camas','bed'),('bathrooms','Baños','bath')] %}
-        <div><dt>{{ icon(glyph) }} {{ label }}</dt><dd>{{ listing[key] if listing.get(key) is not none else 'Sin dato' }}</dd></div>
+        <div><dt>{{ icon(glyph) }} {{ label }}</dt><dd>{{ number_es(listing.get(key), 2 if key == 'bathrooms' else 0) }}</dd></div>
       {% endfor %}
       </dl>
       <p class="prose">{{ listing.get('description') or listing.get('summary') or 'La muestra no contiene una descripción.' }}</p>
@@ -49,13 +49,13 @@
       <h2>Reseñas y puntuaciones</h2>
       <div class="rating-overview">
         <div class="rating-summary">{{ icon('star', 'star') }}
-          <div>{% if rating is not none %}<strong>{{ rating }}<small>/100</small></strong>{% else %}<strong class="rating-missing">Sin valoración general</strong>{% endif %}
-          <p>{{ listing.get('number_of_reviews', 'Sin dato') }} reseñas declaradas · {{ listing.stored_review_count }} almacenadas</p></div>
+          <div>{% if rating is not none %}<strong>{{ number_es(rating) }}<small>/100</small></strong>{% else %}<strong class="rating-missing">Sin valoración general</strong>{% endif %}
+          <p>{{ number_es(listing.get('number_of_reviews'), 0) }} reseñas declaradas · {{ number_es(listing.stored_review_count, 0) }} almacenadas</p></div>
         </div>
         <dl class="score-grid">
         {% for key, label, glyph in score_fields if scores.get(key) is not none %}
           {% set value = scores[key] %}
-          <div class="score-item"><dt>{{ icon(glyph) }} {{ label }}</dt><dd>{{ value }}<small>/10</small></dd>
+          <div class="score-item"><dt>{{ icon(glyph) }} {{ label }}</dt><dd>{{ number_es(value) }}<small>/10</small></dd>
             {% if value is number and 0 <= value <= 10 %}<meter min="0" max="10" value="{{ value }}" aria-label="{{ label }}: {{ value }} de 10">{{ value }} de 10</meter>{% endif %}
           </div>
         {% endfor %}
@@ -79,7 +79,7 @@
 </div>
 <div class="detail-aside">
   <aside class="summary-panel panel">
-    <div class="summary-price"><p>{{ icon('coins') }} Precio histórico · 2019</p><h2>{{ price_text(listing.get('price')) }}</h2>
+    <div class="summary-price"><p>{{ icon('coins') }} Precio histórico · 2019</p><h2>{{ amount(listing.get('price')) }}</h2>
       <span>Unidad histórica sin verificar</span>
     </div>
     {% if listing.is_favorite %}
@@ -105,7 +105,7 @@
       <p>{{ address.get('street') or address.get('suburb') or address.get('market') or 'Sin dirección en la muestra' }}</p>
       {% if has_coordinates %}
         <div class="detail-map" data-map="detail" data-lat="{{ coordinates[1] }}" data-lng="{{ coordinates[0] }}" aria-label="Mapa del alojamiento"><span>Ubicación registrada en la muestra.</span></div>
-        <p class="meta">Lat. {{ '%.5f'|format(coordinates[1]) }} · Long. {{ '%.5f'|format(coordinates[0]) }}</p>
+        <p class="meta">Lat. {{ number_es(coordinates[1], 5) }} · Long. {{ number_es(coordinates[0], 5) }}</p>
       {% else %}<p>Sin coordenadas registradas.</p>{% endif %}
     </section>
     <section class="panel detail-section host-section">

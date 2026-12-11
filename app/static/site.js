@@ -9,15 +9,24 @@ if (drawer) {
 }
 
 document.querySelectorAll("[data-photo]").forEach((image) => {
-  const show = () => image.closest(".photo").classList.add("photo-loaded");
-  const hide = () => { image.hidden = true; };
+  const fallbacks = JSON.parse(image.dataset.photoFallbacks);
+  const show = () => {
+    image.hidden = false;
+    image.closest(".photo").classList.add("photo-loaded");
+  };
+  const recover = () => {
+    const next = fallbacks.shift();
+    if (next) image.src = next;
+    else image.hidden = true;
+  };
   image.addEventListener("load", show, {once: true});
-  image.addEventListener("error", hide, {once: true});
+  image.addEventListener("error", recover);
   if (image.complete) {
     if (image.naturalWidth) show();
-    else hide();
+    else recover();
   }
 });
+
 
 document.querySelectorAll("form[data-confirm]").forEach((form) => {
   form.addEventListener("submit", (event) => {
@@ -110,7 +119,7 @@ document.querySelectorAll("[data-chart]").forEach((node) => {
   const chart = JSON.parse(node.dataset.chart);
   const appearance = getComputedStyle(node);
   const color = appearance.getPropertyValue("--chart").trim() || "#3a73be";
-  const height = chart.vertical ? 222 : Math.max(124, 52 + chart.labels.length * 29);
+  const height = chart.vertical ? 222 : Math.max(124, 56 + chart.labels.length * 33);
   canvas.parentElement.style.height = height + "px";
   const scroll = canvas.closest(".chart-scroll");
   if (height > scroll.clientHeight) {
@@ -123,6 +132,7 @@ document.querySelectorAll("[data-chart]").forEach((node) => {
       autoSkip: false,
       maxRotation: 0,
       color: "#34435d",
+      font: {size: 13},
       callback(value) {
         const length = chart.vertical ? 13 : this.chart.width < 380 ? 17 : 26;
         return wrapLabel(this.getLabelForValue(value), length);
@@ -130,6 +140,10 @@ document.querySelectorAll("[data-chart]").forEach((node) => {
     },
     grid: {display: false},
   };
+  const number = new Intl.NumberFormat("es-ES", {
+    useGrouping: "always",
+    maximumFractionDigits: chart.metric === "count" ? 0 : 2,
+  });
   const numericAxis = {
     beginAtZero: true,
     ...(chart.metric === "average_rating" ? {max: 100} : {}),
@@ -137,10 +151,11 @@ document.querySelectorAll("[data-chart]").forEach((node) => {
       maxTicksLimit: 6,
       ...(chart.metric === "count" ? {precision: 0} : {}),
       color: "#526079",
+      font: {size: 13},
+      callback: (value) => number.format(value),
     },
     grid: {color: "#e5eaf2"},
   };
-  const number = new Intl.NumberFormat("es-ES", {maximumFractionDigits: 2});
   new Chart(canvas, {
     type: "bar",
     data: {labels: chart.labels, datasets: [{
@@ -149,7 +164,7 @@ document.querySelectorAll("[data-chart]").forEach((node) => {
     }]},
     options: {
       animation: false,
-      font: {family: appearance.fontFamily},
+      font: {family: appearance.fontFamily, size: 14},
       indexAxis: chart.vertical ? "x" : "y", responsive: true, maintainAspectRatio: false,
       plugins: {
         legend: {display: false},

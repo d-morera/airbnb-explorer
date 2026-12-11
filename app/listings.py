@@ -17,9 +17,10 @@ COUNTRY = "address.country_code"
 MARKET = "address.market"
 RATING = "review_scores.review_scores_rating"
 LOCATION = "address.location"
+PHOTO_FIELDS = ("picture_url", "xl_picture_url", "medium_url", "thumbnail_url")
 CARD_FIELDS = {
     key: 1 for key in (
-        "_id", "name", "images.picture_url", COUNTRY, MARKET, LOCATION,
+        "_id", "name", *(f"images.{field}" for field in PHOTO_FIELDS), COUNTRY, MARKET, LOCATION,
         "property_type", "room_type", "accommodates", "bedrooms", "beds",
         "bathrooms", "price", RATING, "number_of_reviews",
     )
@@ -31,6 +32,14 @@ SORT_FIELDS = {
     "rating": [(RATING, -1), ("_id", 1)],
     "reviews": [("number_of_reviews", -1), ("_id", 1)],
 }
+
+
+class ListingInputError(ValueError):
+    """A query validation failure with a reason safe to map to user feedback."""
+
+    def __init__(self, reason, message):
+        super().__init__(message)
+        self.reason = reason
 
 
 def _text(value):
@@ -110,14 +119,17 @@ def listing_filter(filters):
         query["bathrooms"] = {"$gte": _decimal128(filters.min_bathrooms)}
     if filters.min_price is not None or filters.max_price is not None:
         if not has_price_scope(query):
-            raise ValueError("Price filters require both country and market.")
+            raise ListingInputError("price_scope", "Price filters require both country and market.")
         price = {}
-        if filters.min_price is not None:
-            price["$gte"] = _decimal128(filters.min_price)
-        if filters.max_price is not None:
-            price["$lte"] = _decimal128(filters.max_price)
+        try:
+            if filters.min_price is not None:
+                price["$gte"] = _decimal128(filters.min_price)
+            if filters.max_price is not None:
+                price["$lte"] = _decimal128(filters.max_price)
+        except ValueError:
+            raise ListingInputError("price_format", "Expected finite nonnegative price bounds.") from None
         if len(price) == 2 and price["$gte"].to_decimal() > price["$lte"].to_decimal():
-            raise ValueError("Minimum price exceeds maximum price.")
+            raise ListingInputError("price_range", "Minimum price exceeds maximum price.")
         query["price"] = price
     if not isinstance(filters.amenities, (list, tuple)) or len(filters.amenities) > 30:
         raise ValueError("Expected a list of up to 30 amenities.")
@@ -137,11 +149,9 @@ def listing_filter(filters):
     return query
 
 
-def listing_sort(sort, query):
+def listing_sort(sort):
     if not isinstance(sort, str) or sort not in SORT_FIELDS:
-        raise ValueError("Unknown sort order.")
-    if sort.startswith("price_") and not has_price_scope(query):
-        raise ValueError("Price sorting requires both country and market.")
+        raise ListingInputError("sort", "Unknown sort order.")
     return SORT_FIELDS[sort]
 
 
@@ -150,7 +160,7 @@ def search_listings(database, filters=ListingFilters(), *, sort="id", page=1, pa
     bounded_int(page, 1, 2**31 - 1)
     bounded_int(page_size, 1, 100)
     query = listing_filter(filters)
-    order = listing_sort(sort, query)
+    order = listing_sort(sort)
     collection = database[LISTINGS]
     total = collection.count_documents(query)
     items = list(collection.find(query, CARD_FIELDS).sort(order)
@@ -172,10 +182,13 @@ def filter_options(database, *, country=None):
 
 
 def nearby_pipeline(longitude, latitude, radius_km, filters, limit):
-    _number(longitude, -180, 180)
-    _number(latitude, -90, 90)
+    try:
+        _number(longitude, -180, 180)
+        _number(latitude, -90, 90)
+    except ValueError:
+        raise ListingInputError("coordinates", "Coordinates are outside the allowed bounds.") from None
     if type(radius_km) not in (int, float) or not 0 < radius_km <= sys.float_info.max / 1000:
-        raise ValueError("Expected a positive radius representable in metres.")
+        raise ListingInputError("radius", "Expected a positive radius representable in metres.")
     radius_m = radius_km * 1000.0
     bounded_int(limit, 1, 100)
     return [
@@ -207,7 +220,7 @@ def _https_url(value):
 
 DETAIL_FIELDS = {
     **{key: value for key, value in CARD_FIELDS.items()
-       if key not in {"images.picture_url", RATING}},
+       if not key.startswith("images.") and key != RATING},
     "description": 1, "summary": 1, "images": 1, "amenities": 1,
     "host.host_name": 1, "host.host_about": 1, "host.host_is_superhost": 1,
     "host.host_response_rate": 1, "address.country": 1, "address.suburb": 1,

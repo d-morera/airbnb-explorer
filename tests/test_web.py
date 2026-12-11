@@ -1,4 +1,4 @@
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -8,7 +8,7 @@ from app.db import DatabaseUnavailable
 
 @pytest.fixture
 def client():
-    app = create_app(mongo=Mock())
+    app = create_app(mongo=MagicMock())
     app.config.update(TESTING=True)
     return app.test_client()
 
@@ -124,14 +124,16 @@ def test_market_table_keeps_exact_decimal_while_chart_uses_number(client):
     report = dict(summary=dict(count=1, average_capacity=2, average_rating=40, rated_count=1),
                   price_scope=None, property_prices=[{"_id": "Apartment", "average_price": Decimal128(precise)}])
     chart = chart_data(report)[0]
-    assert chart["table"][0]["value"] == precise
+    assert chart["table"][0]["value"] == Decimal128(precise)
     assert chart["plot"]["values"] == [float(precise)]
     with patch("app.listings.filter_options", return_value={"countries": [], "markets": []}), patch(
         "app.market.analyze_market", return_value=report,
     ):
         response = client.get("/mercado")
     assert response.status_code == 200
-    assert f"<td>{precise}</td>" in response.get_data(as_text=True)
+    html = response.get_data(as_text=True)
+    assert '<summary>67,12 <span class="exact-label">Valor exacto</span></summary>' in html
+    assert f"<code>{precise}</code>" in html
 
 
 def test_options_keep_exact_values_in_markup_and_filter_call(client):
@@ -152,3 +154,40 @@ def test_options_keep_exact_values_in_markup_and_filter_call(client):
     parsed = search.call_args.args[1]
     assert (parsed.market, parsed.property_type, parsed.room_type, parsed.amenities) == (
         value, value, value, (value,))
+
+@pytest.mark.parametrize(("scope", "warns"), [
+    ("", True), ("&country=ES", True), ("&country=ES&market=Barcelona", False),
+])
+@pytest.mark.parametrize("sort", ["price_asc", "price_desc"])
+def test_price_sort_warns_only_without_a_single_market(client, scope, warns, sort):
+    options = dict(countries=["ES"], markets=["Barcelona"], property_types=[], room_types=[], amenities=["Wifi"])
+    result = dict(items=[], total=25, page=2, page_size=12)
+    with patch("app.listings.filter_options", return_value=options), patch(
+        "app.listings.search_listings", return_value=result,
+    ) as search:
+        response = client.get(f"/?sort={sort}&amenities=Wifi&page=2{scope}")
+
+    assert response.status_code == 200
+    assert search.call_args.args[1].amenities == ("Wifi",)
+    assert (search.call_args.kwargs["sort"], search.call_args.kwargs["page"]) == (sort, 2)
+    assert (b'class="sort-warning"' in response.data) is warns
+
+
+@pytest.mark.parametrize(("query", "message"), [
+    ("min_price=10", "Para filtrar por precio"),
+    ("market=Barcelona&min_price=80&max_price=20", "El precio mínimo debe ser menor o igual"),
+    ("market=Barcelona&min_price=NaN", "Introduce importes de precio válidos"),
+    ("mode=nearby&longitude=200&latitude=41&radius=3", "Introduce una longitud entre"),
+    ("mode=nearby&longitude=2&latitude=41&radius=-1", "Introduce un radio válido"),
+    ("min_rating=101", "El mínimo de puntuación debe ser un entero"),
+])
+def test_explorer_errors_are_specific_and_keep_valid_selections(client, query, message):
+    options = dict(countries=["ES"], markets=["Barcelona"], property_types=[], room_types=[], amenities=["Wifi"])
+    with patch("app.listings.filter_options", return_value=options):
+        response = client.get(f"/?country=ES&amenities=Wifi&{query}")
+
+    assert response.status_code == 400
+    html = response.get_data(as_text=True)
+    assert message in html
+    assert '<option value="ES" selected>' in html
+    assert '<option value="Wifi" selected>' in html

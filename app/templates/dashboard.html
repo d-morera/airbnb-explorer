@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "components.html" import country_market, icon with context %}
+{% from "components.html" import country_market, icon, amount with context %}
 {% macro chart_card(chart, index) %}
 {% set palette = [('pin','blue'),('home','violet'),('door','coral'),('check','green'),('star','gold'),('coins','coral')] %}
 {% set glyph, tone = palette[index % (palette|length)] %}
@@ -12,8 +12,8 @@
     <table class="table">
       <thead><tr><th scope="col">Grupo</th><th scope="col">{{ chart.unit }}</th>{% if chart.denominator %}<th scope="col">{{ chart.denominator }}</th>{% endif %}</tr></thead>
       <tbody>{% for row in chart.table %}
-      <tr><th scope="row">{{ row.label }}</th><td>{{ ('%.2f'|format(row.value)) if row.value is float else row.value if row.value is not none else 'Sin dato' }}</td>
-        {% if chart.denominator %}<td>{{ row.sample if row.sample is not none else 'Sin dato' }}</td>{% endif %}</tr>
+      <tr><th scope="row">{{ row.label }}</th><td>{% if chart.plot.metric == 'average_price' and row.value is not none %}{{ amount(row.value, reveal=true) }}{% else %}{{ number_es(row.value, 0 if chart.plot.metric == 'count' else 2) }}{% endif %}</td>
+        {% if chart.denominator %}<td>{{ number_es(row.sample, 0) }}</td>{% endif %}</tr>
       {% endfor %}</tbody>
     </table>
   </details>
@@ -40,17 +40,17 @@
     {% if request.args.get('market') %} · {{ request.args.get('market') }}{% endif %}</p>
   </div>
   <dl class="metrics">
-    <div class="metric tone-blue"><dt><span class="icon-badge">{{ icon('home') }}</span> Alojamientos</dt><dd>{{ "{:,}".format(summary.count).replace(",", ".") }}</dd><small>En la selección actual</small></div>
-    <div class="metric tone-violet"><dt><span class="icon-badge">{{ icon('users') }}</span> Capacidad media</dt><dd>{{ '%.2f'|format(summary.average_capacity) if summary.average_capacity is not none else 'Sin dato' }}</dd><small>Personas por alojamiento</small></div>
-    <div class="metric tone-gold"><dt><span class="icon-badge">{{ icon('star', 'star') }}</span> Puntuación media</dt><dd>{{ '%.2f'|format(summary.average_rating) if summary.average_rating is not none else 'Sin valoración' }}</dd><small>Sobre 100 · {{ summary.rated_count }} valorados</small></div>
-    <div class="metric tone-green"><dt><span class="icon-badge">{{ icon('check') }}</span> Alojamientos valorados</dt><dd>{{ summary.rated_count }}</dd><small>De {{ summary.count }} en la selección</small></div>
+    <div class="metric tone-blue"><dt><span class="icon-badge">{{ icon('home') }}</span> Alojamientos</dt><dd>{{ number_es(summary.count, 0) }}</dd><small>En la selección actual</small></div>
+    <div class="metric tone-violet"><dt><span class="icon-badge">{{ icon('users') }}</span> Capacidad media</dt><dd>{{ number_es(summary.average_capacity) }}</dd><small>Personas por alojamiento</small></div>
+    <div class="metric tone-gold"><dt><span class="icon-badge">{{ icon('star', 'star') }}</span> Puntuación media</dt><dd>{{ number_es(summary.average_rating, missing='Sin valoración') }}</dd><small>Sobre 100 · {{ number_es(summary.rated_count, 0) }} valorados</small></div>
+    <div class="metric tone-green"><dt><span class="icon-badge">{{ icon('check') }}</span> Alojamientos valorados</dt><dd>{{ number_es(summary.rated_count, 0) }}</dd><small>De {{ number_es(summary.count, 0) }} en la selección</small></div>
   </dl>
 </section>
 {% if report.price_scope %}
 <section class="price-summary"><h2>{{ icon('coins') }} Precios históricos de {{ report.price_scope.market }}</h2>
 <p>Unidad sin verificar. La comparación se limita al mercado seleccionado.</p>
 <dl class="specs">{% for key, label in [('average_price','Media'),('min_price','Mínimo'),('max_price','Máximo')] %}
-<div><dt>{{ label }}</dt><dd>{{ price_text(summary.get(key)) }}</dd></div>{% endfor %}</dl></section>
+<div><dt>{{ label }}</dt><dd>{{ amount(summary.get(key), reveal=true) }}</dd></div>{% endfor %}</dl></section>
 {% else %}<p class="data-note">Para ver los precios, selecciona un país y un mercado. La unidad histórica sigue sin verificar.</p>{% endif %}
 {% for group, name, subtitle in [
   ('distributions', 'Distribuciones', 'La puntuación incluye solo alojamientos valorados. Cada anuncio puede ofrecer varios servicios.'),
