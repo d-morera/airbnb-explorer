@@ -11,6 +11,9 @@
   <details class="chart-table">
     <summary>Ver datos <span class="visually-hidden">de {{ chart.title }}</span></summary>
     <table class="table">
+      {% if chart.denominator %}
+      <caption>La columna «Valorados» cuenta los anuncios con puntuación de cada mercado.</caption>
+      {% endif %}
       <thead><tr><th scope="col">Grupo</th><th scope="col">{{ chart.unit }}</th>{% if chart.denominator %}<th scope="col">{{ chart.denominator }}</th>{% endif %}</tr></thead>
       <tbody>{% for row in chart.table %}
       <tr><th scope="row">{{ (row.label|replace(' a menos de ', ' € a menos de ') ~ ' €') if price_bands and ' a menos de ' in row.label else row.label }}</th><td>{% if chart.plot.metric == 'average_price' and row.value is not none %}{{ amount(row.value, reveal=true) }}{% else %}{{ number_es(row.value, 0 if chart.plot.metric == 'count' else 2) }}{% endif %}</td>
@@ -55,12 +58,12 @@
 {% else %}<p class="data-note">Para ver los precios, selecciona un país y un mercado. La unidad histórica sigue sin verificar.</p>{% endif %}
 {% for group, name, subtitle in [
   ('distributions', 'Distribuciones', 'La puntuación incluye solo alojamientos valorados. Cada anuncio puede ofrecer varios servicios.'),
-  ('comparisons', 'Comparativas', 'Las tablas de puntuación indican cuántos anuncios se valoraron en cada mercado.')
+  ('comparisons', 'Comparativas', none)
 ] %}
   {% set section_charts = charts|selectattr('group','equalto',group)|list %}
   {% if section_charts %}
   <section class="dashboard-section" aria-labelledby="{{ group }}">
-    <div class="section-head"><h2 id="{{ group }}">{{ name }}</h2><p>{{ subtitle }}</p></div>
+    <div class="section-head"><h2 id="{{ group }}">{{ name }}</h2>{% if subtitle %}<p>{{ subtitle }}</p>{% endif %}</div>
     <div class="chart-grid chart-grid-{{ group }}">{% for chart in section_charts %}{{ chart_card(chart, loop.index0) }}{% endfor %}</div>
   </section>
   {% endif %}
