@@ -24,9 +24,9 @@ Sustituye el host de ejemplo por el host SRV real de Atlas. En macOS, el usuario
 
 En otra terminal, comprueba el estado con `curl --fail http://127.0.0.1:5093/health` y abre [Airbnb Explorer en localhost](http://127.0.0.1:5093/).
 
-- **Explorador.** Combina filtros, ordena y navega por páginas. El control **Mostrar alojamientos sin foto** vuelve a mostrar en la página las tarjetas cuyas fotos no cargan. Para buscar cerca, marca un punto o indica longitud, latitud y radio. También puedes iniciar la búsqueda desde una ficha.
+- **Explorador.** Combina filtros y navega por páginas. El orden numérico por importe histórico funciona globalmente, por país y por mercado. Fuera de un único mercado se muestra una advertencia de unidades potencialmente distintas. Los rangos de precio requieren un país y un mercado. El control **Mostrar alojamientos sin foto** vuelve a mostrar en la página las tarjetas cuyas fotos no cargan. Para buscar cerca, marca un punto o indica longitud, latitud y radio. También puedes iniciar la búsqueda desde una ficha.
 - **Detalle del alojamiento.** Abre una tarjeta para consultar características, ubicación histórica y reseñas almacenadas.
-- **Análisis de mercado.** Compara los indicadores y abre la tabla de cualquier gráfico. Selecciona país y mercado para habilitar las estadísticas monetarias históricas.
+- **Análisis de mercado.** Compara los indicadores y abre la tabla de cualquier gráfico. Selecciona país y mercado para habilitar las estadísticas monetarias históricas. Los importes se muestran en formato español con hasta dos decimales. El símbolo € es una convención de presentación, la moneda original sigue sin comprobarse y los importes conservan su valor de origen. Abre «Valor exacto» en las tablas para consultar el Decimal128 completo.
 - **Mis alojamientos.** Guarda desde una tarjeta o ficha. Edita anotaciones y confirma la eliminación desde la colección.
 
 Bootstrap 5.3.8, Chart.js 4.5.1 y Leaflet 1.9.4 se sirven localmente, con sus licencias en `app/static/vendor`. Los mapas usan teselas de OpenStreetMap si hay conexión. Las fotos proceden de la muestra y el navegador muestra una alternativa local cuando fallan. La imagen editorial generada de portada es ilustrativa.

@@ -43,27 +43,45 @@ def test_favorite_writes_require_csrf_and_use_local_redirects(client):
         assert save.call_args.args[1] == "123"
 
 
-@pytest.mark.parametrize(("total", "previous_page", "last_page"), [(12, 2, 1), (0, 3, 1)])
+@pytest.mark.parametrize(("total", "previous_page", "last_page"), [(12, 2, 1), (0, 1, 1)])
 def test_deleting_a_favorite_returns_to_the_last_valid_page(client, total, previous_page, last_page):
     with client.session_transaction() as session:
         session["csrf_token"] = "synthetic-token"
+    deleted = dict(listing=None, listing_id="123", notes="Último favorito de la página")
+    remaining = [
+        dict(listing=None, listing_id=str(200 + number), notes=f"Favorito restante {number + 1}")
+        for number in range(total)
+    ]
     pages = [
-        dict(items=[], total=total, page=page, page_size=12)
-        for page in (previous_page, last_page)
+        dict(items=[deleted], total=total + 1, page=previous_page, page_size=12),
+        dict(items=[], total=total, page=previous_page, page_size=12),
+        dict(items=remaining, total=total, page=last_page, page_size=12),
     ]
     with patch("app.saved_listings.delete_favorite", return_value=True) as delete, patch(
         "app.saved_listings.list_favorites", side_effect=pages,
     ) as favorites:
+        before = client.get(f"/favoritos?page={previous_page}")
+        assert "Último favorito de la página" in before.get_data(as_text=True)
         response = client.post("/favoritos/123/eliminar", data={
             "csrf_token": "synthetic-token",
             "return_to": f"/favoritos?page={previous_page}",
         }, follow_redirects=True)
 
     assert response.status_code == 200
-    assert [redirect.status_code for redirect in response.history] == [303, 302]
+    expected_redirects = [303, 302] if previous_page != last_page else [303]
+    assert [redirect.status_code for redirect in response.history] == expected_redirects
     assert response.request.args["page"] == str(last_page)
-    assert "Favorito eliminado." in response.get_data(as_text=True)
-    assert [call.kwargs["page"] for call in favorites.call_args_list] == [previous_page, last_page]
+    html = response.get_data(as_text=True)
+    assert "Favorito eliminado." in html
+    assert "Último favorito de la página" not in html
+    for favorite in remaining:
+        assert favorite["notes"] in html
+    if not remaining:
+        assert "Todavía no tienes favoritos" in html
+    expected_pages = [previous_page, previous_page]
+    if previous_page != last_page:
+        expected_pages.append(last_page)
+    assert [call.kwargs["page"] for call in favorites.call_args_list] == expected_pages
     assert delete.call_args.args[1] == "123"
 
 
