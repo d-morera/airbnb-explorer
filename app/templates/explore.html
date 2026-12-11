@@ -26,7 +26,7 @@
       <details class="filter-group" {% if request.args.get('min_price') or request.args.get('max_price') or request.args.get('min_rating') or request.args.getlist('amenities') or request.args.get('stored_review_since') or request.args.get('min_capacity') or request.args.get('min_bedrooms') or request.args.get('min_beds') or request.args.get('min_bathrooms') %}open{% endif %}>
         <summary>{{ icon('check') }} Características y servicios</summary>
         <div class="filter-cols">
-        {% for key, label, step, max_value in [('min_capacity','Personas','1',none),('min_bedrooms','Dormitorios','1',none),('min_beds','Camas','1',none),('min_bathrooms','Baños','any',none),('min_rating','Puntuación /100','1',100),('min_price','Precio mín.','any',none),('max_price','Precio máx.','any',none)] %}
+        {% for key, label, step, max_value in [('min_capacity','Personas','1',none),('min_bedrooms','Dormitorios','1',none),('min_beds','Camas','1',none),('min_bathrooms','Baños','any',none),('min_rating','Puntuación /100','1',100),('min_price','Precio mín. (€)','any',none),('max_price','Precio máx. (€)','any',none)] %}
         <label>{{ label }}<input type="number" min="0" {% if max_value %}max="{{ max_value }}"{% endif %} step="{{ step }}" name="{{ key }}" value="{{ request.args.get(key,'') }}"></label>
         {% endfor %}
         </div>
@@ -59,9 +59,9 @@
   <section class="results" id="resultados" aria-labelledby="results-title">
     <div class="results-head"><div><h2 id="results-title">{{ 'Cerca del punto elegido' if nearby else 'Alojamientos' }}</h2>
       {% if result %}<p class="result-count"><strong>{{ number_es(result.total, 0) }}</strong> {{ 'resultados mostrados · hasta 24 por distancia' if nearby else 'resultados' }}</p>{% endif %}
-    </div><span class="data-note">{{ icon('coins') }} Precios en unidad histórica sin verificar</span></div>
+    </div><span class="data-note">{{ icon('coins') }} € de presentación · Moneda de origen sin verificar</span></div>
     {% if filters_active %}<ul class="active-filters" aria-label="Filtros activos">
-      {% for label, href in filters_active %}<li><a href="{{ href }}" aria-label="Quitar filtro {{ label }}">{{ label }} <span aria-hidden="true">×</span></a></li>{% endfor %}
+      {% for label, href in filters_active %}<li><a href="{{ href }}" aria-label="Quitar filtro {{ label }}">{{ label }}{% if label.startswith(("Precio mín.: ", "Precio máx.: ")) %}&nbsp;€{% endif %} <span aria-hidden="true">×</span></a></li>{% endfor %}
     </ul>{% endif %}
     {% if sort_warning %}<p class="sort-warning">{{ icon('coins') }} {{ sort_warning }}</p>{% endif %}
     {% if error %}<p class="notice notice-error" role="alert">{{ error }}</p>

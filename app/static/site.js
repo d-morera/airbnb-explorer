@@ -117,6 +117,11 @@ document.querySelectorAll("[data-chart]").forEach((node) => {
     return;
   }
   const chart = JSON.parse(node.dataset.chart);
+  if (node.hasAttribute("data-price-bands")) {
+    chart.labels = chart.labels.map((label) => label.includes(" a menos de ")
+      ? label.replace(" a menos de ", " € a menos de ") + " €"
+      : label);
+  }
   const appearance = getComputedStyle(node);
   const color = appearance.getPropertyValue("--chart").trim() || "#3a73be";
   const height = chart.vertical ? 222 : Math.max(124, 56 + chart.labels.length * 33);
@@ -144,6 +149,7 @@ document.querySelectorAll("[data-chart]").forEach((node) => {
     useGrouping: "always",
     maximumFractionDigits: chart.metric === "count" ? 0 : 2,
   });
+  const formatValue = (value) => number.format(value) + (chart.metric === "average_price" ? "\u00a0€" : "");
   const numericAxis = {
     beginAtZero: true,
     ...(chart.metric === "average_rating" ? {max: 100} : {}),
@@ -152,7 +158,7 @@ document.querySelectorAll("[data-chart]").forEach((node) => {
       ...(chart.metric === "count" ? {precision: 0} : {}),
       color: "#526079",
       font: {size: 13},
-      callback: (value) => number.format(value),
+      callback: formatValue,
     },
     grid: {color: "#e5eaf2"},
   };
@@ -172,7 +178,7 @@ document.querySelectorAll("[data-chart]").forEach((node) => {
           title(items) { return chart.labels[items[0].dataIndex]; },
           label(context) {
             const value = context.raw;
-            return value === null ? "Sin dato" : number.format(value) + " · " + chart.unit;
+            return value === null ? "Sin dato" : formatValue(value) + " · " + chart.unit;
           },
         }},
       },

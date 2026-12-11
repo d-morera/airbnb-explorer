@@ -26,13 +26,15 @@
 {% endmacro %}
 
 {% macro amount(value, reveal=false) %}
+{% set formatted = number_es(value, missing=none) %}
 {% set exact = exact_amount(value) if reveal else none %}
-{% if exact is not none %}
+{% if formatted is none %}Precio sin dato
+{% elif exact is not none %}
 <details class="exact-amount">
-  <summary>{{ number_es(value) }} <span class="exact-label">Valor exacto</span></summary>
+  <summary>{{ formatted }}&nbsp;€ <span class="exact-label">Valor exacto</span></summary>
   <code>{{ exact }}</code>
 </details>
-{% else %}{{ number_es(value, missing='Precio sin dato') }}{% endif %}
+{% else %}{{ formatted }}&nbsp;€{% endif %}
 {% endmacro %}
 
 {% macro photo(url, name, cls='', fallbacks=()) %}

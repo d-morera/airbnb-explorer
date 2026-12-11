@@ -2,7 +2,7 @@
 {% from "components.html" import favorite_button, tile, pagination, icon with context %}
 {% block title %}Mis alojamientos{% endblock %}
 {% block content %}
-<section class="page-top section-banner favorites-top"><span class="banner-icon">{{ icon('heart') }}</span><p class="eyebrow">Colección personal</p><h1>Mis alojamientos</h1><p>{{ number_es(result.total, 0) }} {{ 'guardado' if result.total == 1 else 'guardados' }} · Muestra de 2019 · Precios en unidad histórica sin verificar</p></section>
+<section class="page-top section-banner favorites-top"><span class="banner-icon">{{ icon('heart') }}</span><p class="eyebrow">Colección personal</p><h1>Mis alojamientos</h1><p>{{ number_es(result.total, 0) }} {{ 'guardado' if result.total == 1 else 'guardados' }} · Muestra de 2019 · € de presentación · Moneda de origen sin verificar</p></section>
 {% if not result['items'] %}<div class="empty empty-favorites"><span class="empty-icon">{{ icon('heart') }}</span><h2>{{ 'Todavía no tienes favoritos' if not result.total else 'No hay favoritos en esta página' }}</h2><p>Guarda alojamientos desde el explorador o desde su ficha.</p><a class="button primary" href="{{ url_for('ui.explore') }}">Explorar alojamientos {{ icon('arrow') }}</a></div>
 {% else %}<div class="saved-list">
 {% for favorite in result['items'] %}

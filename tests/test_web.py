@@ -132,7 +132,7 @@ def test_market_table_keeps_exact_decimal_while_chart_uses_number(client):
         response = client.get("/mercado")
     assert response.status_code == 200
     html = response.get_data(as_text=True)
-    assert '<summary>67,12 <span class="exact-label">Valor exacto</span></summary>' in html
+    assert '<summary>67,12&nbsp;€ <span class="exact-label">Valor exacto</span></summary>' in html
     assert f"<code>{precise}</code>" in html
 
 

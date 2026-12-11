@@ -3,7 +3,8 @@
 {% macro chart_card(chart, index) %}
 {% set palette = [('pin','blue'),('home','violet'),('door','coral'),('check','green'),('star','gold'),('coins','coral')] %}
 {% set glyph, tone = palette[index % (palette|length)] %}
-<article class="chart-card tone-{{ tone }}" data-chart="{{ chart.plot|tojson|forceescape }}">
+{% set price_bands = chart.title == 'Distribución de precios históricos' %}
+<article class="chart-card tone-{{ tone }}" {% if price_bands %}data-price-bands{% endif %} data-chart="{{ chart.plot|tojson|forceescape }}">
   <header><span class="icon-badge">{{ icon(glyph) }}</span><div><h3>{{ chart.title }}</h3><p class="meta">{{ chart.unit }}</p></div></header>
   {% if chart.table %}
   <div class="chart-scroll"><div class="chart"><canvas role="img" aria-label="{{ chart.title }}. Los valores figuran en la tabla."></canvas></div></div>
@@ -12,7 +13,7 @@
     <table class="table">
       <thead><tr><th scope="col">Grupo</th><th scope="col">{{ chart.unit }}</th>{% if chart.denominator %}<th scope="col">{{ chart.denominator }}</th>{% endif %}</tr></thead>
       <tbody>{% for row in chart.table %}
-      <tr><th scope="row">{{ row.label }}</th><td>{% if chart.plot.metric == 'average_price' and row.value is not none %}{{ amount(row.value, reveal=true) }}{% else %}{{ number_es(row.value, 0 if chart.plot.metric == 'count' else 2) }}{% endif %}</td>
+      <tr><th scope="row">{{ (row.label|replace(' a menos de ', ' € a menos de ') ~ ' €') if price_bands and ' a menos de ' in row.label else row.label }}</th><td>{% if chart.plot.metric == 'average_price' and row.value is not none %}{{ amount(row.value, reveal=true) }}{% else %}{{ number_es(row.value, 0 if chart.plot.metric == 'count' else 2) }}{% endif %}</td>
         {% if chart.denominator %}<td>{{ number_es(row.sample, 0) }}</td>{% endif %}</tr>
       {% endfor %}</tbody>
     </table>
@@ -48,7 +49,7 @@
 </section>
 {% if report.price_scope %}
 <section class="price-summary"><h2>{{ icon('coins') }} Precios históricos de {{ report.price_scope.market }}</h2>
-<p>Unidad sin verificar. La comparación se limita al mercado seleccionado.</p>
+<p>El símbolo € se usa para la presentación. La moneda de origen sigue sin verificar. La comparación se limita al mercado seleccionado.</p>
 <dl class="specs">{% for key, label in [('average_price','Media'),('min_price','Mínimo'),('max_price','Máximo')] %}
 <div><dt>{{ label }}</dt><dd>{{ amount(summary.get(key), reveal=true) }}</dd></div>{% endfor %}</dl></section>
 {% else %}<p class="data-note">Para ver los precios, selecciona un país y un mercado. La unidad histórica sigue sin verificar.</p>{% endif %}
