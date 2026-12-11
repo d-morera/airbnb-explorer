@@ -53,4 +53,4 @@ Las pruebas Atlas realizan escrituras acotadas con limpieza en `favorites`. Exig
 
 Limitación aceptada en MAI-03. El error HTTP 405 estándar de Flask aparece en inglés cuando se abre una acción con un método HTTP incompatible.
 
-Los anuncios, precios, reseñas y valores de disponibilidad son históricos. Las rutas Flask invocan el motor de consultas de MAI-02. Consulta los [requisitos](docs/REQUIREMENTS.md), la [arquitectura](docs/ARCHITECTURE.md), el [modelo](docs/DATABASE.md), las [consultas y resultados de Atlas](docs/QUERIES.md) y el [roadmap](docs/ROADMAP.md).
+Los anuncios, precios, reseñas y valores de disponibilidad son históricos. Las rutas Flask invocan el motor de consultas de MAI-02. Consulta los [requisitos](docs/REQUIREMENTS.md), la [arquitectura](docs/ARCHITECTURE.md), el [modelo](docs/DATABASE.md) y las [consultas y resultados de Atlas](docs/QUERIES.md).
