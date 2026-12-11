@@ -1,6 +1,6 @@
 # Consultas y operaciones comprobables
 
-Las consultas de negocio de MAI-02 alimentan las cuatro secciones previstas. Se ejecutan sobre `sample_airbnb` desde servicios Python sin dependencias de HTML. Los ejemplos se verificaron en Atlas sobre la muestra histórica de 2019. El precio conserva su valor Decimal128 y su unidad histórica sigue sin verificar. La interfaz debe mostrar la fecha de la muestra y el ámbito de los importes.
+Las consultas de negocio de MAI-02 alimentan las cuatro secciones previstas. Se ejecutan sobre `sample_airbnb` desde servicios Python sin dependencias de HTML. Los ejemplos se verificaron en Atlas sobre la muestra histórica de 2019. El precio conserva su valor Decimal128 y su unidad histórica sigue sin verificar. La interfaz identifica la muestra histórica y el ámbito de los importes.
 
 ## Q-01 · Búsqueda multicampo y paginación
 
@@ -17,12 +17,12 @@ query = {
 total = collection.count_documents(query)
 cards = collection.find(query, CARD_FIELDS).sort(
     [("price", 1), ("_id", 1)]
-).skip(0).limit(10)
+).skip(0).limit(12)
 ```
 
-El AND implícito exige todos los predicados. `$all` requiere todos los servicios. El texto se escapa como literal y se busca con `$or` sobre nombre y descripción, sin distinguir mayúsculas. `$elemMatch` sobre `reviews` prueba si existe una reseña almacenada con fecha mayor o igual al umbral UTC. BSON guarda milisegundos. Por ejemplo, el límite UTC `12:00:00.001001` se convierte en `12:00:00.002` para excluir la reseña de `12:00:00.001`. Un límite exacto como `12:00:00.001` se conserva. `$gte` sobre la puntuación numérica excluye las ausencias. Los recuentos se calculan antes de paginar. Las opciones de orden son ID, precio ascendente o descendente, puntuación y recuento declarado de reseñas. `_id` desempata todos los órdenes. El orden descendente por precio invierte el recorrido completo del índice. Las tarjetas proyectan solo identidad, foto principal, ubicación, características básicas, precio y métricas de reseñas. La paginación empieza en 1 y admite hasta 100 filas.
+El AND implícito exige todos los predicados. `$all` requiere todos los servicios. El texto se escapa como literal y se busca con `$or` sobre nombre y descripción, sin distinguir mayúsculas. `$elemMatch` sobre `reviews` prueba si existe una reseña almacenada con fecha mayor o igual al umbral UTC. BSON guarda milisegundos. Por ejemplo, el límite UTC `12:00:00.001001` se convierte en `12:00:00.002` para excluir la reseña de `12:00:00.001`. Un límite exacto como `12:00:00.001` se conserva. `$gte` sobre la puntuación numérica excluye las ausencias. Los recuentos se calculan antes de paginar. Las opciones de orden son ID, precio ascendente o descendente, puntuación y recuento declarado de reseñas. `_id` desempata todos los órdenes. El orden descendente por precio invierte el recorrido completo del índice. Las tarjetas proyectan solo identidad, foto principal, ubicación, características básicas, precio y métricas de reseñas. La paginación empieza en 1. Flask usa 12 filas por página y el motor admite tamaños de hasta 100.
 
-**Resultado e índice.** El ejemplo devolvió **275** coincidencias y diez tarjetas en la primera página. Sin filtros hay **5.555** alojamientos. El rango ordenado reutiliza `country_market_price_listing_id`. El filtro por servicios se verifica al leer el documento. La ordenación por puntuación descendente deja las ausencias al final en la muestra.
+**Resultado e índice.** El ejemplo devolvió **275** coincidencias y 12 tarjetas en la primera página de Flask. Sin filtros hay **5.555** alojamientos. El rango ordenado reutiliza `country_market_price_listing_id`. El filtro por servicios se verifica al leer el documento. La ordenación por puntuación descendente deja las ausencias al final en la muestra.
 
 ## Q-02 · Opciones disponibles
 
@@ -131,7 +131,7 @@ La proyección completa de la tarjeta implica `FETCH` incluso en una consulta de
 
 Los filtros activos del explorador conservan las etiquetas de origen. Se pueden retirar de uno en uno. Las tablas de precios conservan el Decimal128 como texto exacto. Los gráficos usan valores numéricos aproximados y sus tablas mantienen los denominadores de las puntuaciones por mercado.
 
-Para la defensa, los escenarios 1 a 6 se pueden mostrar en estas pantallas. Usa los parámetros de las filas de demostración. En el escenario 3, abre una ficha que indique reseñas almacenadas. En el escenario 6, guarda un alojamiento, anota, recarga y elimina el registro de demostración. El escenario 7 usa `scripts.explain_queries` para emplear la misma proyección que la aplicación y mostrar documentos y claves examinados.
+Para la defensa, los escenarios 1 a 6 se pueden mostrar en estas pantallas. Usa los parámetros de las filas de demostración. En el escenario 3, abre una ficha que indique reseñas almacenadas. En el escenario 6, guarda un alojamiento, anota, recarga y elimina el registro de demostración. Tras el borrado, una página de favoritos que haya dejado de existir redirige a la última válida. Si la lista queda vacía, se muestra la página 1. El escenario 7 usa `scripts.explain_queries` para emplear la misma proyección que la aplicación y mostrar documentos y claves examinados.
 
 ## Demostración sobre Atlas
 

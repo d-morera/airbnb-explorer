@@ -43,6 +43,30 @@ def test_favorite_writes_require_csrf_and_use_local_redirects(client):
         assert save.call_args.args[1] == "123"
 
 
+@pytest.mark.parametrize(("total", "previous_page", "last_page"), [(12, 2, 1), (0, 3, 1)])
+def test_deleting_a_favorite_returns_to_the_last_valid_page(client, total, previous_page, last_page):
+    with client.session_transaction() as session:
+        session["csrf_token"] = "synthetic-token"
+    pages = [
+        dict(items=[], total=total, page=page, page_size=12)
+        for page in (previous_page, last_page)
+    ]
+    with patch("app.saved_listings.delete_favorite", return_value=True) as delete, patch(
+        "app.saved_listings.list_favorites", side_effect=pages,
+    ) as favorites:
+        response = client.post("/favoritos/123/eliminar", data={
+            "csrf_token": "synthetic-token",
+            "return_to": f"/favoritos?page={previous_page}",
+        }, follow_redirects=True)
+
+    assert response.status_code == 200
+    assert [redirect.status_code for redirect in response.history] == [303, 302]
+    assert response.request.args["page"] == str(last_page)
+    assert "Favorito eliminado." in response.get_data(as_text=True)
+    assert [call.kwargs["page"] for call in favorites.call_args_list] == [previous_page, last_page]
+    assert delete.call_args.args[1] == "123"
+
+
 def test_detail_handles_missing_listing_and_sanitizes_database_failure(client):
     with patch("app.listings.get_listing", return_value=None):
         assert client.get("/alojamientos/missing").status_code == 404

@@ -279,7 +279,11 @@ def favorites():
         result = saved_listings.list_favorites(database(), page=requested_page(), page_size=PAGE_SIZE)
     except ValueError:
         abort(400, description="La página de favoritos no es válida.")
-    return render_template("favorites.html", result=result, pages=ceil(result["total"] / PAGE_SIZE))
+    pages = ceil(result["total"] / PAGE_SIZE)
+    last_page = max(1, pages)
+    if result["page"] > last_page:
+        return redirect(page_url(last_page))
+    return render_template("favorites.html", result=result, pages=pages)
 
 
 @ui.post("/favoritos/<listing_id>/<action>")
