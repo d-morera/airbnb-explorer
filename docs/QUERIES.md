@@ -24,6 +24,8 @@ El AND implícito exige todos los predicados. `$all` requiere todos los servicio
 
 **Resultado e índice.** El ejemplo devolvió **275** coincidencias y 12 tarjetas en la primera página de Flask. Sin filtros hay **5.555** alojamientos. El rango ordenado reutiliza `country_market_price_listing_id`. El filtro por servicios se verifica al leer el documento. La ordenación por puntuación descendente deja las ausencias al final en la muestra.
 
+El explorador oculta por defecto las tarjetas cuya fotografía no carga, agotadas las alternativas disponibles. La foto ayuda a evaluar el espacio y el estado del alojamiento antes de elegirlo. El control **Mostrar alojamientos sin foto** vuelve a mostrar esas tarjetas con un marcador neutral. La preferencia se conserva en la pestaña. La comprobación ocurre en el navegador al cargar cada foto y afecta a la página abierta, por lo que puede haber menos tarjetas visibles que el tamaño de página. El total sigue siendo el de coincidencias de MongoDB. Los registros, las fichas, los favoritos y los agregados se conservan.
+
 ## Q-02 · Opciones disponibles
 
 **Interacción.** El usuario abre los filtros. `distinct` en `listingsAndReviews` recupera los códigos de país, mercados de `address.market`, tipos de propiedad y habitación y servicios. Para el selector dependiente se llama a `distinct("address.market", {"address.country_code": "ES"})`. `distinct` expande los servicios del array. Se omiten entradas vacías y se ordenan las etiquetas.

@@ -42,6 +42,9 @@
       <label>Ordenar resultados <select name="sort">
         {% for key, label in sorts.items() %}<option value="{{ key }}" {% if request.args.get('sort','id')==key %}selected{% endif %}>{{ label }}</option>{% endfor %}
       </select></label>
+      <div class="photo-filter" data-photo-filter hidden>
+        <label><input type="checkbox" data-show-without-photo aria-controls="resultados"> Mostrar alojamientos sin foto</label>
+      </div>
       <button class="button primary wide search-submit" name="mode" value="search">{{ icon('search') }} Buscar alojamientos</button>
       <details class="filter-group geo-filters" {% if nearby or request.args.get('latitude') %}open{% endif %}>
         <summary>{{ icon('compass') }} Buscar por proximidad</summary>
@@ -58,7 +61,7 @@
   </aside>
   <section class="results" id="resultados" aria-labelledby="results-title">
     <div class="results-head"><div><h2 id="results-title">{{ 'Cerca del punto elegido' if nearby else 'Alojamientos' }}</h2>
-      {% if result %}<p class="result-count"><strong>{{ number_es(result.total, 0) }}</strong> {{ 'resultados mostrados · hasta 24 por distancia' if nearby else 'resultados' }}</p>{% endif %}
+      {% if result %}<p class="result-count"><strong>{{ number_es(result.total, 0) }}</strong> {{ 'resultados por distancia · hasta 24' if nearby else 'resultados' }}</p>{% endif %}
     </div><span class="data-note">{{ icon('coins') }} € de presentación · Moneda de origen sin verificar</span></div>
     {% if filters_active %}<ul class="active-filters" aria-label="Filtros activos">
       {% for label, href in filters_active %}<li><a href="{{ href }}" aria-label="Quitar filtro {{ label }}">{{ label }}{% if label.startswith(("Precio mín.: ", "Precio máx.: ")) %}&nbsp;€{% endif %} <span aria-hidden="true">×</span></a></li>{% endfor %}
@@ -66,7 +69,8 @@
     {% if sort_warning %}<p class="sort-warning">{{ icon('coins') }} {{ sort_warning }}</p>{% endif %}
     {% if error %}<p class="notice notice-error" role="alert">{{ error }}</p>
     {% elif not result['items'] %}<div class="empty"><span class="empty-icon">{{ icon('search') }}</span><h3>No hay resultados en esta página</h3><p>Prueba con otros filtros o amplía el radio de búsqueda.</p><a class="button secondary" href="{{ url_for('ui.explore') }}">Restablecer búsqueda</a></div>
-    {% else %}<div class="listing-grid">{% for row in result['items'] %}{{ tile(row) }}{% endfor %}</div>{% endif %}
+    {% else %}<p class="photo-filter-status" data-photo-filter-status role="status"></p>
+    <div class="listing-grid" data-photo-filter-grid>{% for row in result['items'] %}{{ tile(row) }}{% endfor %}</div>{% endif %}
     {% if result and not nearby %}{{ pagination(result.page, pages, 'Páginas de resultados') }}{% endif %}
   </section>
 </div>

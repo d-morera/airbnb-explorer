@@ -8,6 +8,53 @@ if (drawer) {
   syncDrawer();
 }
 
+const photoControl = document.querySelector("[data-show-without-photo]");
+const photoGrid = document.querySelector("[data-photo-filter-grid]");
+const photoStatus = document.querySelector("[data-photo-filter-status]");
+const photoPreference = "airbnb-explorer-show-without-photo";
+const unavailableCards = new Set();
+const photoCount = new Intl.NumberFormat("es-ES");
+
+function updatePhotoVisibility() {
+  const hide = !photoControl.checked;
+  unavailableCards.forEach((card) => { card.hidden = hide; });
+  const count = unavailableCards.size;
+  if (!hide || !count) {
+    photoStatus.textContent = "";
+  } else if (count === photoGrid.children.length) {
+    photoStatus.textContent = "Todas las fotos de esta página están indisponibles. Puedes mostrarlas desde los filtros.";
+  } else {
+    photoStatus.textContent = count === 1
+      ? "Se ocultó 1 alojamiento sin foto en esta página."
+      : "Se ocultaron " + photoCount.format(count) + " alojamientos sin foto en esta página.";
+  }
+}
+
+function markPhotoUnavailable(figure) {
+  const card = figure.closest("[data-photo-filter-grid] > .listing-card");
+  if (!card || !photoControl) return;
+  unavailableCards.add(card);
+  updatePhotoVisibility();
+}
+
+if (photoControl && photoGrid) {
+  photoControl.closest("[data-photo-filter]").hidden = false;
+  try {
+    photoControl.checked = sessionStorage.getItem(photoPreference) === "true";
+  } catch {
+    // The checkbox remains usable on this page if browser storage is disabled.
+  }
+  photoControl.addEventListener("change", () => {
+    updatePhotoVisibility();
+    try {
+      sessionStorage.setItem(photoPreference, String(photoControl.checked));
+    } catch {
+      // The visible results were already updated.
+    }
+  });
+  photoGrid.querySelectorAll(".photo:not(:has([data-photo]))").forEach(markPhotoUnavailable);
+}
+
 document.querySelectorAll("[data-photo]").forEach((image) => {
   const fallbacks = JSON.parse(image.dataset.photoFallbacks);
   const show = () => {
@@ -17,7 +64,10 @@ document.querySelectorAll("[data-photo]").forEach((image) => {
   const recover = () => {
     const next = fallbacks.shift();
     if (next) image.src = next;
-    else image.hidden = true;
+    else {
+      image.hidden = true;
+      markPhotoUnavailable(image.closest(".photo"));
+    }
   };
   image.addEventListener("load", show, {once: true});
   image.addEventListener("error", recover);
