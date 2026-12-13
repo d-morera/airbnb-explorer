@@ -10,5 +10,5 @@ packaging==26.4
 pluggy==1.7.0
 Pygments==2.21.0
 pymongo==4.20.2
-pytest==9.0.2
+pytest==9.0.3
 Werkzeug==3.1.9

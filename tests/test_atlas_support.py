@@ -12,11 +12,19 @@ from pymongo.errors import AutoReconnect, ConnectionFailure, DuplicateKeyError, 
 
 from app.config import MongoSettings
 from tests.atlas_support import (
-    ATLAS_DATABASE, ATLAS_HOST, ATLAS_ROLE, ATLAS_USER, EXPECTED_PRIVILEGES,
+    ATLAS_DATABASE, ATLAS_ROLE, ATLAS_USER, EXPECTED_PRIVILEGES,
     MAX_CANDIDATES, AtlasTestError, TestFavorites, UnsafeAtlasTest,
     suppress_pymongo_logs, verify_connection, verify_settings,
 )
 from tests.test_atlas import candidate_ids
+
+
+ATLAS_HOST = "isolated.example.mongodb.net"
+
+
+@pytest.fixture(autouse=True)
+def approved_test_host(monkeypatch):
+    monkeypatch.setenv("AIRBNB_TEST_ATLAS_HOST", ATLAS_HOST)
 
 
 def settings(host=ATLAS_HOST, database=ATLAS_DATABASE, username=ATLAS_USER):
@@ -54,6 +62,12 @@ def test_rejects_bad_target_before_connecting(overrides):
     with pytest.raises(UnsafeAtlasTest):
         verify_connection(mongo)
     mongo.client.admin.command.assert_not_called()
+
+
+def test_requires_explicit_atlas_test_host(monkeypatch):
+    monkeypatch.delenv("AIRBNB_TEST_ATLAS_HOST")
+    with pytest.raises(UnsafeAtlasTest, match="AIRBNB_TEST_ATLAS_HOST"):
+        verify_settings(settings())
 
 
 @pytest.mark.parametrize("field,value", [
