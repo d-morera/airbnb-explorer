@@ -1,8 +1,8 @@
-# Airbnb Explorer
+<h1 align="center"><strong>Airbnb Explorer</strong></h1>
 
-**MongoDB query engineering, from execution plans to a working Flask application.**
+<p align="center"><strong>Document modeling, geospatial search and query optimization with MongoDB Atlas</strong></p>
 
-Airbnb Explorer uses real historical listing data from MongoDB Atlas's `sample_airbnb` dataset. The application was verified against all 5,555 listings in Atlas and loads original listing photos when their source URLs still work. It combines indexed multicriteria search, GeoJSON proximity queries, market aggregations and a separate, validated collection for saved listings.
+Explore **5,555 real historical Airbnb listings** in a Flask app backed by MongoDB Atlas. Combine filters, find stays within a radius, compare markets through server-side aggregations, and save favorites to a separate, validated collection.
 
 [![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB)](#technology-stack)
 [![MongoDB Atlas](https://img.shields.io/badge/MongoDB-Atlas-00684A)](#data-integration)
@@ -12,11 +12,11 @@ Airbnb Explorer uses real historical listing data from MongoDB Atlas's `sample_a
 | :---: | :---: | :---: |
 | [Full-collection audit](docs/evidence/atlas-audit-b.json) | [Document model](docs/DATABASE.md) | [One indexed query on Atlas](docs/QUERIES.md#execution-plan-evidence) |
 
+[Architecture](#system-architecture) · [Query engineering](#database--query-engineering) · [Screenshots](#application-showcase) · [Run locally](#getting-started)
+
 ![Airbnb Explorer demo showing a filtered search, listing detail, nearby results, market charts and a saved listing](docs/assets/demo.gif)
 
-*Repository demo of the real application. This recording uses example listings, reviews and illustrations in a separate MongoDB database so that the GIF can be shared without redistributing the original listing photos or reviews. The application and Atlas measurements use the real historical dataset.*
-
-[Architecture](#system-architecture) · [Query engineering](#database--query-engineering) · [Screenshots](#application-showcase) · [Run locally](#getting-started)
+*The running application and the measurements above use the real Atlas catalogue. The GIF shows the same application with example listings and illustrations. Original listing photographs are omitted from this repository because permission to redistribute them has not been verified.*
 
 ## Engineering highlights
 
@@ -98,7 +98,7 @@ The planner switched from a collection scan with a blocking sort to the compound
 | --- | --- |
 | ![Listing detail with property attributes and saved-listing controls](docs/assets/listing-detail.jpg) | ![Market dashboard with summary indicators and rendered charts](docs/assets/market-dashboard.jpg) |
 
-[Full explorer screenshot](docs/assets/explorer.jpg) · [Saved-listing notes](docs/assets/saved-listings.jpg) · All screenshots use the same synthetic demo dataset.
+[Full explorer screenshot](docs/assets/explorer.jpg) · [Saved-listing notes](docs/assets/saved-listings.jpg) · The screenshots use the same example listings and illustrations as the GIF.
 
 ## Technology stack
 
