@@ -2,7 +2,7 @@
 
 **MongoDB query engineering, from execution plans to a working Flask application.**
 
-Airbnb Explorer models a historical lodging catalogue in MongoDB Atlas and exposes its queries through a local web interface. It combines indexed multicriteria search, GeoJSON proximity queries, market aggregations and a separate, validated collection for saved listings.
+Airbnb Explorer uses real historical listing data from MongoDB Atlas's `sample_airbnb` dataset. The application was verified against all 5,555 listings in Atlas and loads original listing photos when their source URLs still work. It combines indexed multicriteria search, GeoJSON proximity queries, market aggregations and a separate, validated collection for saved listings.
 
 [![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB)](#technology-stack)
 [![MongoDB Atlas](https://img.shields.io/badge/MongoDB-Atlas-00684A)](#data-integration)
@@ -14,7 +14,7 @@ Airbnb Explorer models a historical lodging catalogue in MongoDB Atlas and expos
 
 ![Airbnb Explorer demo showing a filtered search, listing detail, nearby results, market charts and a saved listing](docs/assets/demo.gif)
 
-*Live capture of the Spanish-language interface running against an isolated MongoDB server, with synthetic listings, reviews and illustrations.*
+*Repository demo of the real application. This recording uses example listings, reviews and illustrations in a separate MongoDB database so that the GIF can be shared without redistributing the original listing photos or reviews. The application and Atlas measurements use the real historical dataset.*
 
 [Architecture](#system-architecture) · [Query engineering](#database--query-engineering) · [Screenshots](#application-showcase) · [Run locally](#getting-started)
 
@@ -151,7 +151,7 @@ docs/       Architecture, database and query guides, evidence and demo assets
 
 ## Data sources, limitations & license
 
-The Atlas sample is a historical snapshot derived from Inside Airbnb. Current Inside Airbnb downloads are published with their own data policies and attribution requirements. Check the rights applicable to the exact snapshot and third-party material, including listing images, before redistributing them. The repository includes aggregate evidence and synthetic demo captures. [Inside Airbnb data policies](https://insideairbnb.com/data-policies/) · [Atlas dataset reference](https://www.mongodb.com/docs/manual/sample-data/sample-airbnb/)
+The Atlas sample is a historical snapshot derived from Inside Airbnb. Current Inside Airbnb downloads are published with their own data policies and attribution requirements. Check the rights applicable to the exact snapshot and third-party material, including listing images, before redistributing them. The repository includes aggregate evidence from the real Atlas data and separate screenshots made with a demo dataset. [Inside Airbnb data policies](https://insideairbnb.com/data-policies/) · [Atlas dataset reference](https://www.mongodb.com/docs/manual/sample-data/sample-airbnb/)
 
 Historical prices use a euro symbol in the interface for display. The source currency is unverified and the application performs no currency conversion. Price filters require a single country and market. The displayed review count and size of the stored review array may differ.
 
