@@ -1,6 +1,7 @@
 """Safety boundaries and ownership tracking for live test writes."""
 
 import logging
+import os
 from contextlib import contextmanager
 from itertools import islice
 from uuid import uuid4
@@ -12,7 +13,6 @@ from app.db import FAVORITES, LISTINGS
 from app.favorites import favorite_document
 
 
-ATLAS_HOST = "clustertestapwi.2nzcpsj.mongodb.net"
 ATLAS_DATABASE = "sample_airbnb"
 ATLAS_USER = "airbnb-explorer"
 ATLAS_ROLE = "airbnbExplorer"
@@ -77,8 +77,9 @@ def suppress_pymongo_logs():
 
 def verify_settings(settings):
     target = settings.host, settings.database, settings.username
-    if target != (ATLAS_HOST, ATLAS_DATABASE, ATLAS_USER):
-        raise UnsafeAtlasTest("Usa el host, la base y el usuario dedicado del proyecto.")
+    approved_host = os.environ.get("AIRBNB_TEST_ATLAS_HOST")
+    if not approved_host or target != (approved_host, ATLAS_DATABASE, ATLAS_USER):
+        raise UnsafeAtlasTest("Set AIRBNB_TEST_ATLAS_HOST to the dedicated test cluster host.")
 
 
 def verify_connection(mongo):
@@ -111,7 +112,7 @@ class TestFavorites:
 
     def __init__(self, collection):
         self.collection = collection
-        self.marker = f"MAI-01-B test {uuid4().hex}"
+        self.marker = f"Airbnb Explorer test {uuid4().hex}"
         self.attempted_ids = []
 
     def insert(self, document):

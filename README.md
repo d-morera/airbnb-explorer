@@ -1,56 +1,158 @@
-# Airbnb Explorer
+<h1 align="center"><strong>Airbnb Explorer</strong></h1>
 
-Proyecto académico de Modelado Avanzado de la Información (UAX). Analiza anuncios históricos de alojamiento con MongoDB Atlas y una aplicación web local en Python. Incluye el motor de búsqueda, proximidad, detalle, análisis de mercado y favoritos. La interfaz local permite explorar la muestra, abrir fichas, comparar mercados y gestionar favoritos.
+<p align="center"><strong>Document modeling, geospatial search and query optimization with MongoDB Atlas</strong></p>
 
-## Instalación y configuración
+Explore **5,555 real historical Airbnb listings** in a Flask app backed by MongoDB Atlas. Combine filters, find stays within a radius, compare markets through server-side aggregations, and save favorites to a separate, validated collection.
 
-Usa Python 3.12, conexión a Internet y un clúster MongoDB Atlas con un usuario de alcance limitado a `sample_airbnb`. En Atlas, autoriza la IP pública actual mediante una regla temporal /32 y carga el dataset oficial `sample_airbnb` si falta. Consulta [preparación, permisos e índices](docs/DATABASE.md).
+[![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB)](#technology-stack)
+[![MongoDB Atlas](https://img.shields.io/badge/MongoDB-Atlas-00684A)](#data-integration)
+[![Unit tests](https://github.com/d-morera/airbnb-explorer/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/d-morera/airbnb-explorer/actions/workflows/tests.yml?query=branch%3Amain)
 
-```sh
+| **5,555** historical listings | **2** application collections | **5,555 → 28** documents examined |
+| :---: | :---: | :---: |
+| [Full-collection audit](docs/evidence/atlas-audit-b.json) | [Document model](docs/DATABASE.md) | [One indexed query on Atlas](docs/QUERIES.md#execution-plan-evidence) |
+
+[Architecture](#system-architecture) · [Query engineering](#database--query-engineering) · [Screenshots](#application-showcase) · [Run locally](#getting-started)
+
+![Airbnb Explorer demo showing a filtered search, listing detail, nearby results, market charts and a saved listing](docs/assets/demo.gif)
+
+*The running application and the measurements above use the real Atlas catalogue. The GIF shows the same application with example listings and illustrations. Original listing photographs are omitted from this repository because permission to redistribute them has not been verified.*
+
+## Engineering highlights
+
+| Design decision | How it works |
+| --- | --- |
+| Keep the source catalogue read-only | Embed amenities, location, review scores and stored reviews in each listing. Write saved listings and notes to a separate collection keyed by the original string ID. |
+| Match the index to the query shape | Country and market restrict the index scan. Price and listing ID define a stable sort. Remaining predicates, such as capacity, are checked against the selected documents. |
+| Search by distance at the database | Store coordinates as GeoJSON `[longitude, latitude]` and run `$geoNear` on a `2dsphere` index with a bounded radius. |
+| Produce dashboard summaries in MongoDB | Use `$facet` to compute distributions and comparisons over a common selection. Keep the denominator for each average rating visible. |
+
+## System architecture
+
+```mermaid
+flowchart LR
+    Browser["Browser<br/>Explorer · Detail · Market · Saved listings"]
+    Flask["Flask routes<br/>Validation · Sessions · Jinja"]
+    Reads["Query services<br/>Search · Detail · Market"]
+    Saved["Saved-listing service"]
+    Driver["PyMongo<br/>Pooled client · TLS"]
+    subgraph Database["MongoDB Atlas · sample_airbnb"]
+        Listings[("listingsAndReviews<br/>Source catalogue")]
+        Favorites[("favorites<br/>Validated writes")]
+    end
+    Browser <-->|"HTTP on localhost"| Flask
+    Flask --> Reads
+    Flask --> Saved
+    Reads --> Driver
+    Saved --> Driver
+    Driver -->|read| Listings
+    Driver -->|read and write| Favorites
+```
+
+[Architecture and operating boundaries](docs/ARCHITECTURE.md)
+
+## Data integration
+
+The original cluster used Atlas's built-in sample loader to import MongoDB's `sample_airbnb` dataset. The application consumes those existing BSON documents. [MongoDB Atlas sample data](https://www.mongodb.com/docs/manual/sample-data/) · [Dataset reference](https://www.mongodb.com/docs/manual/sample-data/sample-airbnb/)
+
+- **Import:** Atlas loads the catalogue into `sample_airbnb.listingsAndReviews`. The app uses string IDs, BSON Decimal128 prices, GeoJSON points and embedded review documents as stored.
+- **Integration:** `scripts.audit_db` profiles the collection in place. `scripts.init_db` creates or verifies the app-owned `favorites` collection, including its validator and unique index. Query projections and aggregations shape the data at read time.
+- **Transfer and migration:** A transfer copies data between environments. A migration changes the database or schema and validates the transition. The project implements neither workflow.
+
+[Data model, indexes and role setup](docs/DATABASE.md)
+
+## Database & query engineering
+
+The multicriteria explorer builds a PyMongo filter from the validated inputs. The following shape shows a subset of the Atlas plan experiment for a scoped price range:
+
+```python
+query = {
+    "address.country_code": "ES",
+    "address.market": "Barcelona",
+    "accommodates": {"$gte": 2},
+    "price": {"$gte": Decimal128("50"), "$lte": Decimal128("120")},
+}
+cursor = db.listingsAndReviews.find(query).sort([("price", 1), ("_id", 1)])
+```
+
+| Query pattern | MongoDB operation |
+| --- | --- |
+| Location and radius | `$geoNear` with `address.location_2dsphere`, distances in metres and a deterministic tie-break. |
+| Market overview | `$facet`, `$group` and `$bucket` produce counts, averages and distributions. |
+| Listing detail | `_id` lookup with a projected slice of the embedded review array. |
+| Saved listings | `$lookup` matches `favorites.listing_id` to the catalogue ID. A unique index prevents duplicate saves. |
+
+### Measured on Atlas
+
+| `executionStats` metric | Before | After |
+| --- | ---: | ---: |
+| Documents examined | 5,555 | 28 |
+| Index keys examined | 0 | 28 |
+| Results returned | 25 | 25 |
+
+The planner switched from a collection scan with a blocking sort to the compound country, market, price and listing ID index. These are server-side counts for one query shape on the 5,555-document sample. [Method, plans and reproduction](docs/QUERIES.md#execution-plan-evidence)
+
+## Application showcase
+
+| Listing detail and embedded reviews | Market dashboard and distributions |
+| --- | --- |
+| ![Listing detail with property attributes and saved-listing controls](docs/assets/listing-detail.jpg) | ![Market dashboard with summary indicators and rendered charts](docs/assets/market-dashboard.jpg) |
+
+[Full explorer screenshot](docs/assets/explorer.jpg) · [Saved-listing notes](docs/assets/saved-listings.jpg) · The screenshots use the same example listings and illustrations as the GIF.
+
+## Technology stack
+
+| Responsibility | Tools |
+| --- | --- |
+| Frontend | Jinja, Bootstrap, CSS, vanilla JavaScript, Leaflet, Chart.js |
+| Backend | Python 3.12, Flask, PyMongo |
+| Database and cloud | MongoDB Atlas, BSON, GeoJSON, compound and geospatial indexes |
+| Testing and CI | pytest, GitHub Actions |
+
+## Quality & testing
+
+Run `python -m pytest -m "not atlas"` from the virtual environment. GitHub Actions runs the same suite on Ubuntu with Python 3.12 and checks dependency consistency. The release-preparation run passed **116 tests** locally and selected out **12 Atlas integrations**. Tests exercise query shaping, validation, error handling, Flask routes and the Atlas test safety controls.
+
+The separately marked live suite requires a dedicated test cluster, explicit opt-in and exact role verification. Its writes are limited to owned test favorites and it verifies cleanup. [How to run the live suite](docs/DATABASE.md#optional-atlas-integration-tests)
+
+## Getting started
+
+**Required:** Python 3.12, Git and your own MongoDB Atlas project and cluster. Enable network access for your client IP, load the official `sample_airbnb` dataset and create a scoped database user. [Complete database setup](docs/DATABASE.md#atlas-setup)
+
+```bash
+git clone https://github.com/d-morera/airbnb-explorer.git
+cd airbnb-explorer
 python3.12 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python -m pip check
-export AIRBNB_MONGO_HOST='tu-cluster.ejemplo.mongodb.net'
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m pip check
 ```
 
-Sustituye el host de ejemplo por el host SRV real de Atlas. En macOS, el usuario predeterminado `airbnb-explorer` usa la entrada `Airbnb Explorer MongoDB Atlas` del Llavero mediante la API nativa. Si macOS pide permiso de lectura, puedes conceder acceso para esa ejecución. En otros equipos, entrega `AIRBNB_MONGO_PASSWORD` al proceso mediante un gestor de secretos o una entrada privada del terminal. Consulta [.env.example](.env.example) y el [contrato de configuración](docs/ARCHITECTURE.md). Los archivos `.env` no se cargan automáticamente.
+On Windows PowerShell, create the environment with `py -3.12 -m venv .venv` and activate it with `.\.venv\Scripts\Activate.ps1`. If activation is unavailable, use `.\.venv\Scripts\python.exe` in the commands below.
 
-## Arranque y uso
+Set `AIRBNB_MONGO_HOST` to your cluster's SRV hostname without the URI scheme and set `AIRBNB_MONGO_USERNAME` to your scoped database user. Provide `AIRBNB_MONGO_PASSWORD` through a private environment or use the optional macOS Keychain entry. The app reads the process environment. [.env.example](.env.example) · [Configuration reference](docs/ARCHITECTURE.md#configuration)
 
-```sh
-.venv/bin/python -m scripts.init_db
-.venv/bin/python -m flask --app app:create_app run --host 127.0.0.1 --port 5093
+```bash
+python -m scripts.init_db
+python -m flask --app app:create_app run --host 127.0.0.1 --port 5093
 ```
 
-En otra terminal, comprueba el estado con `curl --fail http://127.0.0.1:5093/health` y abre [Airbnb Explorer en localhost](http://127.0.0.1:5093/).
+Open [the local app](http://127.0.0.1:5093/) or check [database connectivity](http://127.0.0.1:5093/health).
 
-- **Explorador.** Combina filtros y navega por páginas. El orden numérico por importe histórico funciona globalmente, por país y por mercado. Fuera de un único mercado se muestra una advertencia de unidades potencialmente distintas. Los rangos de precio requieren un país y un mercado. El control **Mostrar alojamientos sin foto** vuelve a mostrar en la página las tarjetas cuyas fotos no cargan. Para buscar cerca, marca un punto o indica longitud, latitud y radio. También puedes iniciar la búsqueda desde una ficha.
-- **Detalle del alojamiento.** Abre una tarjeta para consultar características, ubicación histórica y reseñas almacenadas.
-- **Análisis de mercado.** Compara los indicadores y abre la tabla de cualquier gráfico. Selecciona país y mercado para habilitar las estadísticas monetarias históricas. Los importes se muestran en formato español con hasta dos decimales. El símbolo € es una convención de presentación, la moneda original sigue sin comprobarse y los importes conservan su valor de origen. Abre «Valor exacto» en las tablas para consultar el Decimal128 completo.
-- **Mis alojamientos.** Guarda desde una tarjeta o ficha. Edita anotaciones y confirma la eliminación desde la colección.
+## Project structure
 
-Bootstrap 5.3.8, Chart.js 4.5.1 y Leaflet 1.9.4 se sirven localmente, con sus licencias en `app/static/vendor`. Los mapas usan teselas de OpenStreetMap si hay conexión. Las fotos proceden de la muestra y el navegador muestra una alternativa local cuando fallan. La imagen editorial generada de portada es ilustrativa.
-
-La carga administrativa de `sample_airbnb` se hace desde [Atlas](docs/DATABASE.md). El comando de inicialización valida el dataset y prepara solo `favorites`. El punto de salud devuelve un estado genérico. El servidor de desarrollo se utiliza en localhost.
-
-```sh
-.venv/bin/python -m pytest -m 'not atlas'
-AIRBNB_TEST_ATLAS=1 .venv/bin/python -m pytest -m atlas
-.venv/bin/python -m scripts.audit_db > /tmp/airbnb-audit.json
-.venv/bin/python -m scripts.explain_queries > /tmp/airbnb-explain.json
+```text
+app/        Flask routes, database access, queries, templates and static assets
+scripts/    Resource setup, aggregate data audits and execution-plan measurements
+tests/      Unit and opt-in Atlas integration tests
+docs/       Architecture, database and query guides, evidence and demo assets
+.github/    Python 3.12 CI workflow
 ```
 
-Las pruebas Atlas realizan escrituras acotadas con limpieza en `favorites`. Exigen la IP autorizada, el host y la base del proyecto, el usuario dedicado y su rol efectivo. Antes de escribir, verifican la sesión y dejan de ejecutarse si detectan permisos distintos. Las pruebas unitarias y la CI se ejecutan sin Atlas. Los experimentos de consulta son de solo lectura. En una base sin favoritos, el experimento de índice único devuelve cero coincidencias. Las evidencias de la iteración se tomaron con un favorito de prueba y se limpiaron al terminar.
+## Data sources, limitations & license
 
-## Resolución de problemas
+The Atlas sample is a historical snapshot derived from Inside Airbnb. Current Inside Airbnb downloads are published with their own data policies and attribution requirements. Check the rights applicable to the exact snapshot and third-party material, including listing images, before redistributing them. The repository includes aggregate evidence from the real Atlas data and separate screenshots made with a demo dataset. [Inside Airbnb data policies](https://insideairbnb.com/data-policies/) · [Atlas dataset reference](https://www.mongodb.com/docs/manual/sample-data/sample-airbnb/)
 
-| Síntoma | Comprobación |
-|---|---|
-| El navegador no abre la aplicación. | Confirma que Flask sigue activo y abre el puerto que indica la terminal. Si 5093 está ocupado, usa otro puerto local y cambia la URL. |
-| Salud HTTP 503 o error TLS. | Verifica que el clúster esté activo, el host SRV sea correcto y la regla de la IP actual siga vigente. Si la red bloquea las conexiones, prueba otra con una regla temporal para su IP. Mantén la validación TLS. |
-| Fallo de autenticación o inicialización. | Verifica usuario, credencial privada y permisos en `sample_airbnb`. Si `init_db` detecta metadatos incompatibles, consulta el contrato de `favorites` antes de modificar la colección. |
-| Mapa o fotos incompletos. | Las teselas y las fotos dependen de Internet y de recursos externos históricos. La ficha y los filtros siguen disponibles. |
+Historical prices use a euro symbol in the interface for display. The source currency is unverified and the application performs no currency conversion. Price filters require a single country and market. The displayed review count and size of the stored review array may differ.
 
-Limitación aceptada en MAI-03. El error HTTP 405 estándar de Flask aparece en inglés cuando se abre una acción con un método HTTP incompatible.
-
-Los anuncios, precios, reseñas y valores de disponibilidad son históricos. Las rutas Flask invocan el motor de consultas de MAI-02. Consulta los [requisitos](docs/REQUIREMENTS.md), la [arquitectura](docs/ARCHITECTURE.md), el [modelo](docs/DATABASE.md) y las [consultas y resultados de Atlas](docs/QUERIES.md).
+Airbnb Explorer is an independent project with no affiliation with Airbnb. No repository-wide software license has been granted. Vendored frontend libraries carry their respective [license notices](app/static/vendor/).
